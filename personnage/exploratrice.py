@@ -1,0 +1,881 @@
+"""Personnage principal : la fourmi exploratrice (d'après l'image de référence de reno).
+
+Construit un modèle complet et riggé :
+  - géométrie (tête sculptée, visage, corps, gants, bottes, accessoires en feuilles),
+  - squelette (os) avec cibles IK pour les mains, doigts, antennes, yeux, paupières, sourcils, cape,
+  - expressions (bouche à clés de forme + paupières + sourcils + regard),
+  - poses (dont la pose de la référence).
+Le résultat est enregistré dans exploratrice.blend, que les épisodes chargent.
+
+Usage :
+  python exploratrice.py --blend sortie.blend          # construit et enregistre
+  python exploratrice.py --rendu image.png [--vue face|ref|profil|visage] [--res 720 900 32]
+"""
+import bpy, math, sys, os
+from mathutils import Vector, Matrix, Euler, Quaternion
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from outils import (Noeuds, materiau, bruiter, sphere, tube, segment, feuille, mat_feuille,
+                    objet_maillage, repere, placer, lier)
+
+# ================================================================ charte
+COUL = dict(
+    peau=(0.40, 0.075, 0.026), peau_fonce=(0.13, 0.025, 0.012), joue=(0.62, 0.1, 0.075),
+    rousseur=(0.16, 0.035, 0.015), gant=(0.085, 0.032, 0.014), manchette=(0.16, 0.07, 0.03),
+    cuir=(0.12, 0.05, 0.022), ficelle=(0.55, 0.33, 0.12), bois=(0.20, 0.095, 0.04),
+    feuille=(0.09, 0.2, 0.018), feuille_claire=(0.26, 0.4, 0.05), nervure=(0.45, 0.55, 0.14),
+    lin=(0.62, 0.53, 0.34), gland=(0.55, 0.28, 0.07), cupule=(0.17, 0.085, 0.035),
+    baie=(0.42, 0.02, 0.07), semelle=(0.16, 0.085, 0.04), chaussette=(0.12, 0.2, 0.04),
+    sourcil=(0.06, 0.015, 0.008), bouche=(0.12, 0.008, 0.01), langue=(0.6, 0.12, 0.12),
+    fond_haut=(0.16, 0.36, 0.18), fond_bas=(0.95, 0.78, 0.55),
+)
+
+# Tête : centre, rayons (avant déformation)
+TC = Vector((0, -0.02, 2.0)); TR = Vector((0.385, 0.34, 0.33))
+
+
+def gauss(n, c, s):
+    return math.exp(-((n - Vector(c).normalized()).length ** 2) / (s * s))
+
+
+def deform_tete(n):
+    f = 1.0
+    for s in (1, -1):
+        f += 0.075 * gauss(n, (0.55 * s, -0.72, -0.42), 0.38)  # joues rondes
+    f += 0.03 * gauss(n, (0, -0.8, -0.6), 0.3)  # museau / menton
+    f += 0.05 * max(0.0, n.z) ** 2  # crâne haut
+    f -= 0.06 * max(0.0, -n.z) ** 2 * max(0.0, n.y + 0.3)  # mâchoire plus fine à l'arrière
+    return f
+
+
+def sur_tete(lon, lat, enfonce=0.0):
+    """Point de la surface de la tête. lon=0 : face (-Y) ; lon>0 vers +X (gauche du perso)."""
+    lo, la = math.radians(lon), math.radians(lat)
+    n = Vector((math.sin(lo) * math.cos(la), -math.cos(lo) * math.cos(la), math.sin(la)))
+    f = deform_tete(n)
+    p = TC + Vector((TR.x * n.x, TR.y * n.y, TR.z * n.z)) * f
+    nor = Vector((n.x / TR.x, n.y / TR.y, n.z / TR.z)).normalized()
+    return p - nor * enfonce, nor
+
+
+def cadre(axe_y, axe_z):
+    """Matrice 3x3 : Y local = axe_y, Z local ≈ axe_z."""
+    y = Vector(axe_y).normalized(); z = Vector(axe_z)
+    z = (z - y * z.dot(y)).normalized(); x = y.cross(z)
+    return Matrix((x, y, z)).transposed()
+
+
+# ================================================================ matériaux
+def materiaux():
+    M = {}
+    M["peau"] = bruiter(materiau("peau", COUL["peau"], 0.42, sss=0.08), 0.12, 25)
+    M["gant"] = bruiter(materiau("gant", COUL["gant"], 0.6), 0.25, 30)
+    M["manchette"] = bruiter(materiau("manchette", COUL["manchette"], 0.65), 0.3, 25)
+    M["cuir"] = bruiter(materiau("cuir", COUL["cuir"], 0.6), 0.3, 18)
+    M["ficelle"] = bruiter(materiau("ficelle", COUL["ficelle"], 0.8), 0.25, 60)
+    M["bois"] = bruiter(materiau("bois", COUL["bois"], 0.75), 0.45, 9, 6)
+    M["lin"] = bruiter(materiau("lin", COUL["lin"], 0.85), 0.15, 40)
+    M["gland"] = materiau("gland", COUL["gland"], 0.3, vernis=0.4)
+    M["cupule"] = bruiter(materiau("cupule", COUL["cupule"], 0.9), 0.4, 80)
+    M["baie"] = materiau("baie", COUL["baie"], 0.15, vernis=0.6)
+    M["semelle"] = bruiter(materiau("semelle", COUL["semelle"], 0.8), 0.3, 30)
+    M["chaussette"] = bruiter(materiau("chaussette", COUL["chaussette"], 0.9), 0.3, 60)
+    M["sourcil"] = materiau("sourcil", COUL["sourcil"], 0.6)
+    M["cils"] = materiau("cils", (0.02, 0.008, 0.005), 0.5)
+    M["bouche"] = materiau("bouche", COUL["bouche"], 0.6)
+    M["langue"] = materiau("langue", COUL["langue"], 0.35, sss=0.1)
+    M["dent"] = materiau("dent", (0.92, 0.9, 0.85), 0.25)
+    M["noir"] = materiau("noir", (0.01, 0.008, 0.006), 0.3)
+    M["reflet"] = materiau("reflet", (1, 1, 1), 0.5, emission=12)
+    M["feuille"] = bruiter(mat_feuille("feuille", COUL["feuille"], COUL["feuille_claire"], COUL["nervure"]), 0.2, 8)
+    M["feuille_claire"] = mat_feuille("feuille_claire", COUL["feuille_claire"],
+                                      tuple(min(1, c * 1.3) for c in COUL["feuille_claire"]), COUL["nervure"])
+    M["oeil"] = mat_oeil()
+    M["tete"] = mat_tete()
+    return M
+
+
+def mat_oeil():
+    """Globe oculaire : iris et pupille dessinés selon l'axe -Y local (le regard)."""
+    m = materiau("oeil", (0.95, 0.93, 0.9), 0.08, vernis=1.0)
+    nt = m.node_tree; N = Noeuds(nt); b = nt.nodes["Principled BSDF"]
+    tc = N.n("ShaderNodeTexCoord"); sep = N.n("ShaderNodeSeparateXYZ"); N.l(tc.outputs["Object"], sep.inputs[0])
+    c = N.math("MULTIPLY", sep.outputs[1], -1.0)
+    r = N.n("ShaderNodeValToRGB"); cr = r.color_ramp
+    pts = [(0.0, (0.9, 0.88, 0.85)), (0.70, (0.9, 0.88, 0.85)), (0.735, (0.04, 0.012, 0.005)),
+           (0.76, (0.14, 0.045, 0.012)), (0.85, (0.36, 0.14, 0.03)), (0.9, (0.62, 0.3, 0.06)),
+           (0.915, (0.02, 0.008, 0.004)), (1.0, (0.0, 0.0, 0.0))]
+    cr.elements[0].position, cr.elements[0].color = pts[0][0], (*pts[0][1], 1)
+    cr.elements[1].position, cr.elements[1].color = pts[-1][0], (*pts[-1][1], 1)
+    for p, col in pts[1:-1]:
+        e = cr.elements.new(p); e.color = (*col, 1)
+    N.l(c, r.inputs[0]); N.l(r.outputs[0], b.inputs["Base Color"])
+    return m
+
+
+def mat_tete():
+    """Peau de la tête : calotte et rayures plus foncées, joues rosées, taches de rousseur."""
+    m = materiau("tete", COUL["peau"], 0.42, sss=0.08)
+    nt = m.node_tree; N = Noeuds(nt); b = nt.nodes["Principled BSDF"]
+    tc = N.n("ShaderNodeTexCoord"); sep = N.n("ShaderNodeSeparateXYZ"); N.l(tc.outputs["Object"], sep.inputs[0])
+    x, y, z = sep.outputs[0], sep.outputs[1], sep.outputs[2]
+    ax = N.math("ABSOLUTE", x)
+    calotte = N.smooth(z, 0.5, 0.72)
+    raie = N.math("MULTIPLY", N.math("SUBTRACT", 1.0, N.smooth(ax, 0.05, 0.11)), N.smooth(z, 0.12, 0.35))
+    cote = N.math("ABSOLUTE", N.math("SUBTRACT", ax, N.math("ADD", 0.30, N.math("MULTIPLY", z, -0.1))))
+    cotes = N.math("MULTIPLY", N.math("SUBTRACT", 1.0, N.smooth(cote, 0.03, 0.07)), N.smooth(z, 0.32, 0.5))
+    fonce = N.math("MINIMUM", N.math("MAXIMUM", N.math("MAXIMUM", calotte, raie), cotes), 1.0)
+    # joues : distance au centre de la joue (symétrique)
+    v = N.n("ShaderNodeCombineXYZ"); N.l(ax, v.inputs[0]); N.l(y, v.inputs[1]); N.l(z, v.inputs[2])
+    d = N.n("ShaderNodeVectorMath", operation="DISTANCE"); N.l(v.outputs[0], d.inputs[0])
+    d.inputs[1].default_value = (0.52, -0.72, -0.3)
+    joue = N.math("SUBTRACT", 1.0, N.smooth(d.outputs["Value"], 0.08, 0.42))
+    vor = N.n("ShaderNodeTexVoronoi", in_Scale=38.0, in_Randomness=0.9); N.l(tc.outputs["Object"], vor.inputs["Vector"])
+    taches = N.math("LESS_THAN", vor.outputs["Distance"], 0.2)
+    zone_r = N.math("SUBTRACT", 1.0, N.smooth(d.outputs["Value"], 0.1, 0.38))
+    taches = N.math("MULTIPLY", taches, zone_r)
+    tn = N.n("ShaderNodeTexNoise", in_Scale=20.0)
+    col = N.mix(N.math("MULTIPLY", tn.outputs["Fac"], 0.25), COUL["peau"], tuple(c * 0.8 for c in COUL["peau"]))
+    col = N.mix(N.math("MULTIPLY", joue, 0.8), col, COUL["joue"])
+    col = N.mix(N.math("MULTIPLY", taches, 0.75), col, COUL["rousseur"])
+    col = N.mix(N.math("MULTIPLY", fonce, 0.9), col, COUL["peau_fonce"])
+    N.l(col, b.inputs["Base Color"])
+    return m
+
+
+# ================================================================ construction
+class Perso:
+    def __init__(self):
+        self.M = materiaux()
+        self.attaches = []  # (objet, os)
+        self.os = {}  # nom -> (tete, queue, parent, connecte, roll_z)
+        self.bouche_cles = {}
+
+    def att(self, objs, os_nom):
+        for o in (objs if isinstance(objs, list) else [objs]):
+            self.attaches.append((o, os_nom))
+        return objs
+
+    def os_(self, nom, tete, queue, parent=None, connecte=False, z=None):
+        self.os[nom] = (Vector(tete), Vector(queue), parent, connecte, z)
+
+    # ------------------------------------------------------------ tête
+    def tete(self):
+        M = self.M
+        t = sphere("tete", TC, TR, M["tete"], seg=96, anneaux=48, deform=deform_tete)
+        sub = t.modifiers.new("sub", "SUBSURF"); sub.levels = sub.render_levels = 1
+        self.att(t, "tete")
+        self.objet_tete = t
+        self.os_("cou", (0, 0, 1.62), (0, 0, 1.78), "colonne", True)
+        self.os_("tete", (0, 0, 1.78), (0, 0, 2.3), "cou", True)
+        self.att(segment("cou", (0, 0.01, 1.6), (0, 0.0, 1.84), 0.085, 0.09, M["peau"]), "cou")
+        # nez
+        p, n = sur_tete(3, -12, 0.018)
+        self.att(sphere("nez", p, (0.042, 0.035, 0.034), M["peau"]), "tete")
+        self.yeux(); self.bouche(); self.antennes(); self.chapeau()
+
+    def yeux(self):
+        M = self.M; re = 0.112 * TR.x / 0.34
+        for s, cote in ((1, "L"), (-1, "R")):
+            p, n = sur_tete(27 * s, 1, 0.072)
+            f = (n + Vector((0, -1.4, 0))).normalized()  # les yeux regardent devant
+            u = Vector((0, 0, 1)); u = (u - f * u.dot(f)).normalized(); h = f.cross(u)
+            R = repere(f, u)
+            g = sphere("oeil." + cote, p, (re,) * 3, M["oeil"], rot=R, seg=64, anneaux=32)
+            self.att(g, "oeil." + cote)
+            self.os_("oeil." + cote, p, p + f * 0.12, "tete")
+            # paupière supérieure : demi-sphère au-dessus du centre, tourne autour de h
+            verts, faces = [], []
+            nu, nv = 40, 14
+            for i in range(nv + 1):
+                a = math.pi / 2 * i / nv  # 0 = bord, pi/2 = sommet
+                for j in range(nu + 1):
+                    b = math.pi * j / nu - math.pi / 2
+                    d = (f * math.cos(b) + h * math.sin(b)) * math.cos(a) + u * math.sin(a)
+                    verts.append(tuple(p + d * re * 1.05))
+            for i in range(nv):
+                for j in range(nu):
+                    k = i * (nu + 1) + j
+                    faces.append((k, k + 1, k + nu + 2, k + nu + 1))
+            for i in range(nv + 1):  # côté arrière fermé par la tête : on prolonge vers l'arrière
+                pass
+            lid = objet_maillage("paupiere." + cote, verts, faces, M["peau"])
+            so = lid.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.012; so.offset = 1
+            sd = lid.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 1
+            self.att(lid, "paupiere." + cote)
+            self.os_("paupiere." + cote, p, p + h * 0.08, "tete")
+            # trait de cils épais sur le bord de la paupière
+            ext = -s  # côté extérieur = -s*h
+            pts, rs = [], []
+            for k in range(9):
+                b = math.radians(-95 + 190 * k / 8)
+                d = f * math.cos(b) + h * math.sin(b)
+                pts.append(p + d * re * 1.1 + u * 0.004)
+                ext_t = (math.sin(b) * ext + 1) / 2  # 1 côté extérieur
+                rs.append(0.006 + 0.008 * math.sin(math.pi * k / 8) + 0.004 * ext_t)
+            self.att(tube("cils." + cote, pts, rs, M["cils"]), "paupiere." + cote)
+            for k, b in enumerate((60, 75, 88)):  # petits cils recourbés au coin extérieur
+                b = math.radians(b) * ext
+                d = f * math.cos(b) + h * math.sin(b)
+                a0 = p + d * re * 1.1
+                a1 = a0 + d * 0.035 + u * 0.025
+                a2 = a1 + d * 0.02 + u * 0.03 - f * 0.005
+                self.att(tube("cil", [a0, a1, a2], [0.006, 0.004, 0.0015], M["cils"], bouts=False), "paupiere." + cote)
+            # reflet fixe (ne suit pas le globe)
+            hl = p + f * re * 1.02 + u * re * 0.35 + h * re * 0.25 * s
+            self.att(sphere("reflet." + cote, hl, (0.016, 0.016, 0.016), M["reflet"], seg=16, anneaux=8), "tete")
+            # sourcil épais
+            pts = []
+            for lon, lat, lev in ((7, 24, 0.010), (16, 31, 0.012), (28, 34, 0.012), (40, 29, 0.008), (47, 22, 0.004)):
+                q, nq = sur_tete(lon * s, lat, -lev)
+                pts.append(q)
+            self.att(tube("sourcil." + cote, pts, [0.018, 0.024, 0.022, 0.014, 0.006], M["sourcil"]), "sourcil." + cote)
+            sm, _ = sur_tete(26 * s, 33)
+            self.os_("sourcil." + cote, sm, sm + Vector((0, 0, 0.06)), "tete")
+
+    # ------------------------------------------------------------ bouche
+    @staticmethod
+    def contour_bouche(w, haut, o, s, n=24):
+        """Contour de bouche (x, z) : lèvre sup. puis lèvre inf. (sans les coins)."""
+        sup = []
+        for i in range(n + 1):
+            t = -1 + 2 * i / n
+            sup.append((w * t, s * t * t + haut * (1 - t * t) ** 0.6))
+        inf = []
+        for i in range(n - 1, 0, -1):
+            t = -1 + 2 * i / n
+            inf.append((w * t, s * t * t - o * (1 - t * t) ** 0.75))
+        return sup + inf
+
+    FORMES_BOUCHE = dict(  # w, haut, ouverture, sourire
+        joie=(0.155, 0.014, 0.115, 0.05),
+        sourire=(0.125, 0.006, 0.014, 0.04),
+        neutre=(0.085, 0.004, 0.012, 0.004),
+        o=(0.055, 0.035, 0.055, 0.0),
+        triste=(0.09, 0.004, 0.014, -0.035),
+        parle=(0.11, 0.01, 0.06, 0.015),
+        peur=(0.12, 0.02, 0.05, -0.02),
+    )
+
+    def bouche(self):
+        M = self.M
+        p, n = sur_tete(2, -31, 0.0)
+        f = (n + Vector((0, -1.0, 0))).normalized()
+        u = Vector((0, 0, 1)); u = (u - f * u.dot(f)).normalized()
+        R = repere(f, u)
+
+        def geom(params):
+            cont = self.contour_bouche(*params)
+            v = [(x, -0.14, z) for x, z in cont] + [(x * 0.7, 0.10, z * 0.7) for x, z in cont]
+            return v
+
+        k = len(self.contour_bouche(*self.FORMES_BOUCHE["joie"]))
+        faces = [tuple(range(k))[::-1], tuple(range(k, 2 * k))]
+        faces += [(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)]
+        coupe = objet_maillage("bouche_coupe", geom(self.FORMES_BOUCHE["joie"]), faces, M["bouche"], lisse=False)
+        placer(coupe, p, R)
+        coupe.shape_key_add(name="Base")
+        for nom, prm in self.FORMES_BOUCHE.items():
+            if nom == "joie":
+                continue
+            sk = coupe.shape_key_add(name=nom, from_mix=False)
+            for i, co in enumerate(geom(prm)):
+                sk.data[i].co = co
+        coupe.hide_render = True; coupe.display_type = "WIRE"
+        self.att(coupe, "tete")
+        self.coupe = coupe
+        bo = self.objet_tete.modifiers.new("bouche", "BOOLEAN")
+        bo.object = coupe; bo.operation = "DIFFERENCE"; bo.solver = "EXACT"; bo.material_mode = "TRANSFER"
+        # dents du haut (courbées comme le visage) et langue
+        w, haut, o, s = self.FORMES_BOUCHE["joie"]
+        verts, faces = [], []
+        n_ = 20
+        for i in range(n_ + 1):
+            t = -0.92 + 1.84 * i / n_
+            zt = s * t * t + haut * (1 - t * t) ** 0.6
+            yy = 0.012 + 0.035 * t * t
+            verts += [(w * t, yy, zt + 0.02), (w * t * 0.97, yy, zt - 0.035)]
+        faces = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n_)]
+        dents = objet_maillage("dents", verts, faces, M["dent"])
+        so = dents.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.012
+        placer(dents, p, R)
+        lang = sphere("langue", (0, 0.06, -o * 0.75), (w * 0.55, 0.07, 0.03), M["langue"])
+        lang.location = p + R @ Vector((0.01, 0.1, -o * 0.62))
+        lang.rotation_mode = "QUATERNION"; lang.rotation_quaternion = R.to_quaternion()
+        self.att([dents, lang], "tete")
+
+    # ------------------------------------------------------------ antennes
+    def antennes(self):
+        M = self.M
+        for s, cote in ((1, "L"), (-1, "R")):
+            base, n = sur_tete(28 * s, 58, 0.03)
+            coude = base + Vector((0.17 * s, 0.05, 0.46))
+            bout = coude + Vector((0.33 * s, -0.07, -0.18))
+            self.os_("antenne1." + cote, base, coude, "tete")
+            self.os_("antenne2." + cote, coude, bout, "antenne1." + cote, True)
+            # scape : tube courbe et épais
+            mid = base.lerp(coude, 0.5) + Vector((-0.03 * s, 0.03, 0.0))
+            self.att(tube("scape", [base, mid, coude + Vector((-0.01 * s, 0, -0.02)), coude],
+                          [0.028, 0.027, 0.025, 0.025], M["peau"]), "antenne1." + cote)
+            d = bout - coude
+            # funicule : courbe vers l'extérieur puis le bas, avec des anneaux
+            f1 = coude + d * 0.25 + Vector((0, 0, 0.05)); f2 = coude + d * 0.55 + Vector((0, 0, 0.02))
+            fin = coude + d * 0.62
+            self.att(tube("funicule", [coude, f1, f2, fin], [0.025, 0.023, 0.023, 0.024], M["peau"]), "antenne2." + cote)
+            for t in (0.12, 0.22, 0.32, 0.42, 0.52):
+                q = coude + d * t + Vector((0, 0, 0.05 * math.sin(math.pi * t / 0.62)))
+                tg = (d + Vector((0, 0, 0.1 * math.cos(math.pi * t / 0.62)))).normalized()
+                self.att(segment("anneau", q - tg * 0.006, q + tg * 0.006, 0.027, 0.027, M["peau"]), "antenne2." + cote)
+            self.att(segment("massue", fin, bout + d.normalized() * 0.06, 0.026, 0.024, M["peau"], renfle=0.6),
+                     "antenne2." + cote)
+
+    # ------------------------------------------------------------ chapeau
+    def chapeau(self):
+        M = self.M
+        c = TC + Vector((0, -0.01, TR.z * 0.78))
+        self.os_("chapeau", c, c + Vector((0, 0, 0.2)), "tete")
+        cal = sphere("calotte", c, (TR.x * 1.02, TR.y * 1.05, 0.27), M["feuille"],
+                     deform=lambda n: 1.0 if n.z > -0.2 else 0.98)
+        self.att(cal, "chapeau")
+        # bord : grande feuille ronde dentelée, légèrement ondulée
+        verts, uv, faces = [], [], []
+        na, nr = 96, 10
+        for j in range(nr + 1):
+            rr = 0.3 + 0.7 * j / nr
+            for i in range(na):
+                th = 2 * math.pi * i / na
+                dent = 1 + 0.045 * (1 - abs(math.cos(th * 11)))
+                R = rr * dent if j == nr else rr
+                x = 0.56 * R * math.cos(th); y = 0.52 * R * math.sin(th)
+                z = -0.06 * rr ** 2 + 0.02 * math.sin(3 * th + 0.5) * rr ** 2 + 0.14 * math.cos(th) * rr ** 2
+                verts.append((x, y, z)); uv.append((0.5 + x / 1.2, 0.5 + y / 1.1))
+        for j in range(nr):
+            for i in range(na):
+                a = j * na + i; b = j * na + (i + 1) % na
+                faces.append((a, b, b + na, a + na))
+        bord = objet_maillage("bord_chapeau", verts, faces, M["feuille"], uv=uv)
+        so = bord.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.012; so.offset = 0
+        bord.location = c + Vector((0, -0.02, -0.02))
+        self.att(bord, "chapeau")
+        # ruban de ficelle + points en X
+        pts = [c + Vector((TR.x * 1.03 * math.cos(a), TR.y * 1.06 * math.sin(a), 0.02))
+               for a in (2 * math.pi * k / 32 for k in range(33))]
+        self.att(tube("ruban", pts, [0.012] * 33, M["ficelle"], bouts=False), "chapeau")
+        for k in range(10):
+            a = 2 * math.pi * k / 10
+            o = c + Vector((0.49 * math.cos(a), 0.45 * math.sin(a), -0.035 + 0.11 * math.cos(a)))
+            t1 = Vector((-math.sin(a), math.cos(a), 0)) * 0.025; t2 = Vector((math.cos(a), math.sin(a), 0)) * 0.025
+            for sg in (1, -1):
+                self.att(tube("point_x", [o - t1 - t2 * sg + Vector((0, 0, 0.012)), o + t1 + t2 * sg + Vector((0, 0, 0.012))],
+                              [0.006, 0.006], M["ficelle"]), "chapeau")
+        for k in range(5):  # coutures de la calotte (méridiens)
+            a = 2 * math.pi * k / 5 + 0.3
+            for j in range(4):
+                el = math.radians(15 + 17 * j)
+                q = c + Vector((TR.x * 1.03 * math.cos(a) * math.cos(el), TR.y * 1.06 * math.sin(a) * math.cos(el), 0.275 * math.sin(el)))
+                t1 = Vector((-math.sin(a), math.cos(a), 0)) * 0.018; t2 = Vector((0, 0, 0.018))
+                for sg in (1, -1):
+                    self.att(tube("x_cal", [q - t1 - t2 * sg, q + t1 + t2 * sg], [0.005] * 2, M["ficelle"]), "chapeau")
+        # décor côté droit du personnage (-X), devant : feuilles, gland, baies
+        base = c + Vector((-0.36, -0.3, -0.02))
+        for k, (dx, dz, ang) in enumerate(((0.0, 0.0, 120), (0.03, 0.03, 160), (-0.02, 0.0, 85))):
+            fe = feuille("deco_chap", M["feuille_claire"] if k != 1 else M["feuille"], 0.34, 0.12, courbure=0.3, dents=5)
+            fe.rotation_euler = (math.radians(-55), math.radians(10), math.radians(ang))
+            fe.location = base + Vector((dx, 0, dz))
+            self.att(fe, "chapeau")
+        self.gland(base + Vector((0.08, -0.07, 0.08)), 0.085, (math.radians(-25), math.radians(10), 0), "chapeau")
+        for dx, dy, dz in ((-0.06, -0.12, -0.02), (0.0, -0.16, -0.05)):
+            self.att(sphere("baie", base + Vector((dx, dy, dz)), (0.048,) * 3, self.M["baie"], seg=24, anneaux=12), "chapeau")
+
+    def gland(self, loc, t, rot, os_nom, tige=True):
+        M = self.M; R = Euler(rot).to_matrix()
+        loc = Vector(loc)
+        noix = sphere("gland", loc + R @ Vector((0, 0, -0.45 * t)), (0.72 * t, 0.72 * t, t), M["gland"],
+                      rot=R, deform=lambda n: 1 - 0.18 * max(0, -n.z) ** 3)
+        cup = sphere("cupule", loc + R @ Vector((0, 0, 0.12 * t)), (0.82 * t, 0.82 * t, 0.5 * t), M["cupule"],
+                     rot=R, deform=lambda n: 1 if n.z > -0.1 else 0.9)
+        objs = [noix, cup]
+        if tige:
+            objs += tube("tige", [loc + R @ Vector((0, 0, 0.5 * t)), loc + R @ Vector((0.05 * t, 0, 0.85 * t))],
+                         [0.1 * t, 0.07 * t], M["cupule"])
+        self.att(objs, os_nom)
+        return objs
+
+    # ------------------------------------------------------------ corps
+    def corps(self):
+        M = self.M
+        self.os_("racine", (0, 0, 0), (0, -0.3, 0))
+        self.os_("bassin", (0, 0, 1.0), (0, 0, 1.25), "racine")
+        self.os_("colonne", (0, 0, 1.25), (0, 0, 1.62), "bassin", True)
+        self.os_("gastre", (0, 0.1, 1.1), (0, 0.6, 0.86), "bassin")
+        self.att(sphere("taille", (0, 0.01, 1.25), (0.12, 0.1, 0.09), M["peau"]), "bassin")
+        self.att(sphere("hanches", (0, 0.02, 1.12), (0.15, 0.13, 0.12), M["peau"]), "bassin")
+        self.att(sphere("petiole", (0, 0.14, 1.1), (0.07, 0.07, 0.08), M["peau"]), "gastre")
+
+        def deform_gastre(n):  # anneaux du gastre
+            return 1 - 0.06 * (0.5 + 0.5 * math.cos(n.y * math.pi * 3.2)) ** 6
+        self.att(sphere("gastre", (0, 0.4, 0.98), (0.3, 0.4, 0.28), M["peau"],
+                        rot=(math.radians(28), 0, 0), deform=deform_gastre), "gastre")
+        self.att(sphere("thorax", (0, 0.02, 1.45), (0.165, 0.13, 0.21), M["peau"]), "colonne")
+        tun = sphere("tunique", (0, 0.01, 1.45), (0.182, 0.148, 0.212), M["lin"],
+                     deform=lambda n: 1 + 0.03 * math.sin(n.z * 14) * max(0, -n.y))
+        self.att(tun, "colonne")
+        # ceinture + boucle
+        self.att(segment("ceinture", (0, 0.01, 1.235), (0, 0.01, 1.3), 0.152, 0.152, M["cuir"]), "bassin")
+        bpy.ops.mesh.primitive_torus_add(location=(0.03, -0.14, 1.27), rotation=(math.radians(90), 0, 0),
+                                         major_radius=0.038, minor_radius=0.011)
+        o = bpy.context.object; o.data.materials.append(M["ficelle"]); bpy.ops.object.shade_smooth()
+        self.att(o, "bassin")
+        # gland suspendu à la ceinture (côté droit, -X)
+        self.att(tube("cordon", [(-0.1, -0.13, 1.25), (-0.11, -0.15, 1.18), (-0.11, -0.16, 1.13)],
+                      [0.006] * 3, M["ficelle"]), "bassin")
+        self.gland((-0.11, -0.16, 1.11), 0.055, (0, 0, 0), "bassin", tige=False)
+        # jupe de feuilles
+        for i in range(11):
+            a = math.radians(-170 + i * 34)
+            out = Vector((math.sin(a), -math.cos(a), 0))
+            loc = Vector((0.155 * out.x, 0.01 + 0.13 * out.y, 1.26))
+            fe = feuille("jupe", M["feuille"] if i % 2 else M["feuille_claire"], 0.3, 0.09, courbure=0.25, dents=6)
+            placer(fe, loc, cadre(out * 0.35 + Vector((0, 0, -1)), out))
+            self.att(fe, "bassin")
+        # col de feuilles (châle) + revers
+        for i in range(8):
+            a = math.radians(-150 + i * 43)
+            if abs(math.degrees(a)) < 35:
+                continue
+            out = Vector((math.sin(a), -math.cos(a), 0))
+            loc = Vector((0.13 * out.x, 0.01 + 0.11 * out.y, 1.71))
+            fe = feuille("col", M["feuille_claire"] if i % 2 else M["feuille"], 0.3, 0.13, courbure=0.35, dents=5)
+            placer(fe, loc, cadre(out + Vector((0, 0, -0.55)), out + Vector((0, 0, 1.2))))
+            self.att(fe, "colonne")
+        for s in (1, -1):  # revers en V sur la poitrine
+            fe = feuille("revers", M["feuille"], 0.3, 0.085, courbure=0.3, dents=6)
+            placer(fe, Vector((0.07 * s, -0.13, 1.68)), cadre(Vector((0.25 * s, -0.12, -1)), Vector((0.25 * s, -1, 0.1))))
+            self.att(fe, "colonne")
+            fe = feuille("gilet", M["feuille_claire"], 0.3, 0.075, courbure=0.25, dents=6)
+            placer(fe, Vector((0.13 * s, -0.11, 1.55)), cadre(Vector((0.05 * s, -0.05, -1)), Vector((0.5 * s, -1, 0))))
+            self.att(fe, "colonne")
+        # broche en bois avec feuille gravée
+        bro = segment("broche", (0, -0.14, 1.63), (0, -0.18, 1.635), 0.05, 0.048, M["bois"])
+        self.att(bro, "colonne")
+        fe = feuille("broche_f", M["cupule"], 0.06, 0.022, courbure=0.0, dents=4)
+        placer(fe, Vector((-0.02, -0.235, 1.615)), cadre(Vector((1, 0, 1)), Vector((0, -1, 0))))
+        self.att(fe, "colonne")
+        # cape : grande feuille derrière l'épaule gauche, plus une petite à droite
+        self.os_("cape", (0.1, 0.12, 1.62), (0.45, 0.2, 1.05), "colonne")
+        fe = feuille("cape", M["feuille"], 0.95, 0.32, courbure=0.18, dents=10, plie=0.15)
+        placer(fe, Vector((0.1, 0.13, 1.64)), cadre(Vector((0.55, 0.08, -0.83)), Vector((0.25, -1, 0.1))))
+        self.att(fe, "cape")
+        fe = feuille("cape2", M["feuille"], 0.7, 0.25, courbure=0.2, dents=9, plie=0.1)
+        placer(fe, Vector((-0.08, 0.14, 1.63)), cadre(Vector((-0.35, 0.15, -0.93)), Vector((-0.2, -1, 0))))
+        self.att(fe, "cape")
+        self.sacoche()
+
+    def sacoche(self):
+        M = self.M
+        c = Vector((0.32, -0.15, 1.08))
+        R = Euler((0, 0, math.radians(-12))).to_matrix()
+        bpy.ops.mesh.primitive_cube_add(location=c)
+        o = bpy.context.object; o.name = "sac"; o.scale = (0.19, 0.075, 0.17)
+        o.rotation_euler = (0, 0, math.radians(-12)); o.data.materials.append(M["cuir"])
+        bv = o.modifiers.new("b", "BEVEL"); bv.width = 0.06; bv.segments = 6; bv.limit_method = "NONE"
+        bpy.ops.object.shade_smooth(); self.att(o, "bassin")
+        # rabat arrondi en bas
+        verts, faces = [], []
+        prof = []
+        for i in range(13):
+            a = math.pi * i / 12
+            prof.append((0.165 * math.cos(a), -0.11 - 0.06 * math.sin(a)))
+        cont = [(0.165, 0.11)] + [(x, y) for x, y in prof] + [(-0.165, 0.11)]
+        cont = [(x, 0, y) for x, y in cont]
+        rab = objet_maillage("rabat", cont, [tuple(range(len(cont)))], M["cuir"])
+        so = rab.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.02
+        bv = rab.modifiers.new("b", "BEVEL"); bv.width = 0.006; bv.segments = 2
+        placer(rab, c + R @ Vector((0, -0.078, 0.03)), R); self.att(rab, "bassin")
+        # couture du rabat
+        pts = [c + R @ Vector((x * 0.85, -0.1, y * 0.85 + 0.035)) for x, _, y in cont]
+        self.att(tube("couture", pts, [0.005] * len(pts), M["ficelle"], bouts=False), "bassin")
+        for k in range(8):
+            x, _, y = cont[k + 3]
+            q = c + R @ Vector((x * 0.85, -0.103, y * 0.85 + 0.035))
+            self.att(tube("pt", [q + Vector((-0.012, 0, -0.012)), q + Vector((0.012, 0, 0.012))], [0.004] * 2, M["ficelle"]), "bassin")
+        fe = feuille("emblème", M["feuille_claire"], 0.1, 0.04, courbure=0.1, dents=5)
+        placer(fe, c + R @ Vector((-0.02, -0.105, -0.06)), R @ cadre(Vector((0.6, 0, 0.8)), Vector((0, -1, 0))))
+        self.att(fe, "bassin")
+        for k, (dx, dz) in enumerate(((0.12, -0.17), (0.17, -0.2))):
+            q = c + R @ Vector((dx, -0.03, -0.12))
+            self.att(tube("cordon", [q, q + Vector((0, -0.01, dz + 0.12))], [0.005] * 2, M["ficelle"]), "bassin")
+            self.gland(q + Vector((0, -0.01, dz + 0.1)), 0.05, (0, math.radians(8 * k), 0), "bassin", tige=False)
+        # bandoulière (épaule droite -> sac)
+        pts = [Vector(p) for p in ((-0.15, 0.02, 1.66), (-0.12, -0.11, 1.6), (0.0, -0.165, 1.47),
+                                   (0.12, -0.165, 1.35), (0.2, -0.155, 1.24))]
+        self.att(tube("bandouliere", pts, [0.02] * 5, M["cuir"], bouts=False), "colonne")
+        pts = [Vector(p) for p in ((-0.15, 0.02, 1.66), (-0.1, 0.14, 1.55), (0.05, 0.16, 1.4), (0.3, 0.0, 1.2))]
+        self.att(tube("bandouliere_dos", pts, [0.02] * 4, M["cuir"], bouts=False), "colonne")
+
+    # ------------------------------------------------------------ bras et mains
+    def bras(self):
+        M = self.M
+        for s, cote in ((1, "L"), (-1, "R")):
+            ep = Vector((0.2 * s, 0, 1.6)); co = Vector((0.32 * s, 0.04, 1.26))
+            po = Vector((0.39 * s, -0.01, 0.91)); bout = Vector((0.405 * s, -0.01, 0.79))
+            self.os_("epaule." + cote, (0.06 * s, 0, 1.58), ep, "colonne")
+            self.os_("bras." + cote, ep, co, "epaule." + cote, True)
+            self.os_("avantbras." + cote, co, po, "bras." + cote, True)
+            self.os_("main." + cote, po, bout, "avantbras." + cote, True, z=Vector((-s, 0, 0)))
+            self.att(sphere("epaule", ep, (0.055,) * 3, M["peau"], seg=32, anneaux=16), "epaule." + cote)
+            self.att(segment("bras", ep, co, 0.044, 0.038, M["peau"], renfle=0.06), "bras." + cote)
+            self.att(sphere("coude", co, (0.043,) * 3, M["peau"], seg=32, anneaux=16), "bras." + cote)
+            self.att(segment("avbras", co, po, 0.038, 0.034, M["peau"], renfle=0.06), "avantbras." + cote)
+            d = (po - co).normalized()
+            man = segment("manchette", po - d * 0.08, po + d * 0.005, 0.05, 0.056, M["manchette"])
+            self.att(man, "avantbras." + cote)
+            n = Vector((-s, 0, 0)); a = d.cross(n)
+            mid = po - d * 0.04
+            for sg in (1, -1):  # couture en X sur la manchette (côté extérieur)
+                o = mid - n * 0.054
+                self.att(tube("x", [o - d * 0.022 - a * 0.022 * sg, o + d * 0.022 + a * 0.022 * sg], [0.005] * 2,
+                              M["ficelle"]), "avantbras." + cote)
+            self.main(s, cote, po, (bout - po).normalized(), n)
+
+    def main(self, s, cote, poignet, d, n, k=1.3):
+        """Main gantée : paume + 3 doigts + pouce, 2 phalanges chacun (os pour plier)."""
+        M = self.M
+        n = (n - d * n.dot(d)).normalized(); a = d.cross(n)
+        R = Matrix((a, n, d)).transposed()
+        self.att(sphere("paume", poignet + d * 0.06 * k, (0.058 * k, 0.034 * k, 0.066 * k), M["gant"], rot=R), "main." + cote)
+        avant = Vector((0, -1, 0)); avant = (avant - d * avant.dot(d)).normalized()
+        for i, o in enumerate((-0.036, 0.0, 0.036)):
+            base = poignet + d * 0.105 * k + avant * o * k
+            l1, l2 = 0.05 * k, 0.042 * k
+            nom = f"doigt{i}"
+            self.os_(f"{nom}_1.{cote}", base, base + d * l1, "main." + cote, False, z=n)
+            self.os_(f"{nom}_2.{cote}", base + d * l1, base + d * (l1 + l2), f"{nom}_1.{cote}", True, z=n)
+            r = (0.021 - 0.002 * abs(i - 1)) * k
+            self.att(segment("phal1", base, base + d * l1, r, r * 0.95, M["gant"]), f"{nom}_1.{cote}")
+            self.att(segment("phal2", base + d * l1, base + d * (l1 + l2), r * 0.95, r * 0.9, M["gant"]), f"{nom}_2.{cote}")
+        tb = poignet + (d * 0.035 + avant * 0.045 + n * 0.012) * k
+        td = (d * 0.55 + avant * 0.8).normalized()
+        self.os_(f"pouce_1.{cote}", tb, tb + td * 0.045 * k, "main." + cote, False, z=n)
+        self.os_(f"pouce_2.{cote}", tb + td * 0.045 * k, tb + td * 0.085 * k, f"pouce_1.{cote}", True, z=n)
+        self.att(segment("pouce1", tb, tb + td * 0.045 * k, 0.024 * k, 0.022 * k, M["gant"]), f"pouce_1.{cote}")
+        self.att(segment("pouce2", tb + td * 0.045 * k, tb + td * 0.085 * k, 0.022 * k, 0.02 * k, M["gant"]), f"pouce_2.{cote}")
+
+    # ------------------------------------------------------------ jambes et bottes
+    def jambes(self):
+        M = self.M
+        for s, cote in ((1, "L"), (-1, "R")):
+            h = Vector((0.11 * s, 0.0, 1.08)); g = Vector((0.2 * s, -0.035, 0.74)); ch = Vector((0.3 * s, 0, 0.38))
+            self.os_("cuisse." + cote, h, g, "bassin")
+            self.os_("tibia." + cote, g, ch, "cuisse." + cote, True)
+            self.os_("pied." + cote, ch, ch + Vector((0, -0.3, -0.22)), "tibia." + cote, True)
+            self.att(segment("cuisse", h, g, 0.062, 0.05, M["peau"], renfle=0.08), "cuisse." + cote)
+            self.att(sphere("genou", g, (0.056,) * 3, M["peau"], seg=32, anneaux=16), "cuisse." + cote)
+            self.att(segment("tibia", g, ch, 0.049, 0.044, M["peau"], renfle=0.05), "tibia." + cote)
+            self.botte(s, cote, Vector((0.31 * s, 0, 0)))
+
+    def botte(self, s, cote, b):
+        M = self.M; P = "pied." + cote
+        self.att(segment("tige", b + Vector((0, 0.03, 0.13)), b + Vector((0, 0.02, 0.42)), 0.14, 0.128, M["cuir"], renfle=0.04), P)
+        self.att(sphere("bout", b + Vector((0, -0.17, 0.1)), (0.16, 0.26, 0.115), M["cuir"],
+                        deform=lambda n: 1 + 0.08 * max(0, -n.y) * max(0, n.z)), P)
+        self.att(sphere("semelle", b + Vector((0, -0.1, 0.04)), (0.17, 0.34, 0.045), M["semelle"],
+                        deform=lambda n: 1 + 0.25 * max(0, -n.z) ** 0.5 * 0), P)
+        for k in range(6):  # crampons
+            y = -0.3 + 0.1 * k
+            self.att(segment("cran", b + Vector((-0.11, y, 0.008)), b + Vector((0.11, y, 0.008)), 0.016, 0.016, M["semelle"]), P)
+        # revers : bourrelet de chaussette verte + rebord de cuir
+        bpy.ops.mesh.primitive_torus_add(location=b + Vector((0, 0.02, 0.48)), major_radius=0.105, minor_radius=0.035)
+        o = bpy.context.object; o.data.materials.append(M["chaussette"]); bpy.ops.object.shade_smooth(); self.att(o, P)
+        pts = [b + Vector((0.135 * math.cos(a), 0.02 + 0.135 * math.sin(a), 0.43)) for a in (2 * math.pi * k / 24 for k in range(25))]
+        self.att(tube("rebord", pts, [0.022] * 25, M["cuir"], bouts=False), P)
+        # lacets croisés + œillets + nœud
+        f = -0.105
+        for k in range(4):
+            z0 = 0.18 + 0.06 * k; z1 = z0 + 0.06
+            for sg in (1, -1):
+                self.att(tube("lacet", [b + Vector((-0.06 * sg, f - 0.015, z0)), b + Vector((0, f - 0.035, (z0 + z1) / 2)),
+                                        b + Vector((0.06 * sg, f - 0.015, z1))], [0.009] * 3, M["ficelle"]), P)
+            for sg in (1, -1):
+                self.att(sphere("oeillet", b + Vector((0.065 * sg, f - 0.012, z0)), (0.012,) * 3, M["noir"], seg=12, anneaux=6), P)
+        top = b + Vector((0, f - 0.04, 0.42))
+        for sg in (1, -1):
+            self.att(tube("boucle", [top, top + Vector((0.07 * sg, -0.02, 0.05)), top + Vector((0.09 * sg, -0.01, -0.01)),
+                                     top + Vector((0.02 * sg, 0, -0.01))], [0.009] * 4, M["ficelle"]), P)
+            self.att(tube("brin", [top, top + Vector((0.03 * sg, -0.03, -0.08)), top + Vector((0.05 * sg, -0.03, -0.13))],
+                          [0.008] * 3, M["ficelle"]), P)
+        if s == 1:  # feuille sur la botte gauche (côté extérieur)
+            fe = feuille("deco_botte", M["feuille_claire"], 0.13, 0.05, courbure=0.1, dents=5)
+            placer(fe, b + Vector((0.12, -0.1, 0.18)), cadre(Vector((0.1, -0.5, 0.85)), Vector((1, -0.3, 0))))
+            self.att(fe, P)
+
+    # ------------------------------------------------------------ squelette
+    def squelette(self):
+        arm = bpy.data.armatures.new("Squelette")
+        ob = lier(bpy.data.objects.new("Exploratrice", arm))
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.mode_set(mode="EDIT")
+        eb = {}
+        for nom, (t, q, par, con, z) in self.os.items():
+            b = arm.edit_bones.new(nom); b.head = t; b.tail = q
+            if z is not None:
+                b.align_roll(z)
+            eb[nom] = b
+        for nom, (t, q, par, con, z) in self.os.items():
+            if par:
+                eb[nom].parent = eb[par]; eb[nom].use_connect = con
+        bpy.ops.object.mode_set(mode="OBJECT")
+        self.rig = ob
+        bpy.context.view_layer.update()
+        mws = [(o, o.matrix_world.copy()) for o, _ in self.attaches]
+        for o, nom in self.attaches:
+            o.parent = ob; o.parent_type = "BONE"; o.parent_bone = nom
+        bpy.context.view_layer.update()
+        for o, mw in mws:
+            o.matrix_world = mw
+        # cibles IK des mains (rotation = rotation de repos de la main)
+        for cote in ("L", "R"):
+            b = arm.bones["main." + cote]
+            e = lier(bpy.data.objects.new("cible_main." + cote, None))
+            e.empty_display_type = "SPHERE"; e.empty_display_size = 0.06
+            e.matrix_world = Matrix.Translation(b.head_local) @ b.matrix_local.to_3x3().to_4x4()
+            pb = ob.pose.bones["avantbras." + cote]
+            ik = pb.constraints.new("IK"); ik.target = e; ik.chain_count = 2
+            cr = ob.pose.bones["main." + cote].constraints.new("COPY_ROTATION"); cr.target = e
+        for pb in ob.pose.bones:
+            pb.rotation_mode = "QUATERNION"
+        coll = bpy.data.collections.new("Exploratrice")
+        bpy.context.scene.collection.children.link(coll)
+        for o in list(bpy.context.scene.collection.objects):
+            if o.name.startswith(("cyclo", "Camera", "Light", "lum", "cible_cam")):
+                continue
+            coll.objects.link(o); bpy.context.scene.collection.objects.unlink(o)
+        return ob
+
+
+# ================================================================ poses et expressions
+def rot_monde(rig, nom, R):
+    """Tourne un os d'une rotation exprimée dans les axes du monde (au repos)."""
+    pb = rig.pose.bones[nom]
+    M0 = pb.bone.matrix_local.to_3x3()
+    pb.rotation_quaternion = (M0.inverted() @ R.to_3x3() @ M0).to_quaternion()
+
+
+def E(x=0, y=0, z=0):
+    return Euler((math.radians(x), math.radians(y), math.radians(z)), "XYZ").to_matrix()
+
+
+def courber_doigts(rig, cote, doigts, pouce):
+    for i in range(3):
+        for k in (1, 2):
+            pb = rig.pose.bones[f"doigt{i}_{k}.{cote}"]
+            pb.rotation_quaternion = Euler((math.radians(doigts * (1 if k == 1 else 1.1)), 0, 0)).to_quaternion()
+    for k in (1, 2):
+        rig.pose.bones[f"pouce_{k}.{cote}"].rotation_quaternion = Euler((math.radians(pouce), 0, 0)).to_quaternion()
+
+
+def orienter_main(rig, cote, poignet, d1, n1):
+    """Place la cible IK : poignet en 'poignet', doigts vers d1, paume vers n1."""
+    e = bpy.data.objects["cible_main." + cote]
+    d1 = Vector(d1).normalized(); n1 = Vector(n1); n1 = (n1 - d1 * n1.dot(d1)).normalized()
+    # repère d'os Blender : Y = le long de l'os, Z = paume (align_roll)
+    x1 = d1.cross(n1)
+    Rm = Matrix((x1, d1, n1)).transposed()
+    e.matrix_world = Matrix.Translation(Vector(poignet)) @ Rm.to_4x4()
+
+
+EXPRESSIONS = {
+    # bouche, paupière (deg, + = plus ouvert), sourcils (montée, rotation), regard (x, z)
+    "joie": dict(bouche="joie", paupiere=58, sourcil=(0.012, 0), regard=(0.32, 0.2)),
+    "neutre": dict(bouche="neutre", paupiere=60, sourcil=(0.0, 0), regard=(0, 0)),
+    "sourire": dict(bouche="sourire", paupiere=55, sourcil=(0.008, 0), regard=(0, 0)),
+    "surprise": dict(bouche="o", paupiere=85, sourcil=(0.03, 0), regard=(0, 0.1)),
+    "triste": dict(bouche="triste", paupiere=40, sourcil=(0.0, 14), regard=(0, -0.3)),
+    "peur": dict(bouche="peur", paupiere=80, sourcil=(0.02, 10), regard=(0.3, 0)),
+    "cligne": dict(bouche="sourire", paupiere=-88, sourcil=(0.0, 0), regard=(0, 0)),
+}
+
+
+def expression(rig, nom, coupe=None):
+    ex = EXPRESSIONS[nom]
+    coupe = coupe or bpy.data.objects["bouche_coupe"]
+    for kb in coupe.data.shape_keys.key_blocks[1:]:
+        kb.value = 1.0 if kb.name == ex["bouche"] else 0.0
+    # dents et langue rentrées quand la bouche est (presque) fermée
+    ouverte = Perso.FORMES_BOUCHE[ex["bouche"]][2] > 0.03
+    for nom in ("dents", "langue"):
+        o = bpy.data.objects.get(nom)
+        if o:
+            if "echelle" not in o:
+                o["echelle"] = list(o.scale)
+            o.scale = Vector(o["echelle"]) * (1 if ouverte else 0.001)
+    for cote, s in (("L", 1), ("R", -1)):
+        pb = rig.pose.bones["paupiere." + cote]
+        pb.rotation_quaternion = Euler((0, math.radians(ex["paupiere"]), 0)).to_quaternion()
+        pb = rig.pose.bones["sourcil." + cote]
+        pb.location = (0, ex["sourcil"][0], 0)
+        pb.rotation_quaternion = Euler((0, 0, math.radians(ex["sourcil"][1] * s))).to_quaternion()
+        gx, gz = ex["regard"]
+        b = rig.data.bones["oeil." + cote]
+        f0 = (b.tail_local - b.head_local).normalized()
+        f1 = (f0 + Vector((gx, 0, gz))).normalized()
+        rot_monde(rig, "oeil." + cote, f0.rotation_difference(f1).to_matrix())
+
+
+def pose_reference(rig):
+    """La pose de l'image de référence : bâton à droite, main en visière, regard au loin."""
+    rot_monde(rig, "racine", E(0, 0, 22))
+    rot_monde(rig, "cou", E(-3, 3, -6))
+    rot_monde(rig, "tete", E(-6, 7, -4))
+    rot_monde(rig, "colonne", E(0, -2, -4))
+    for cote, s in (("L", 1), ("R", -1)):
+        rot_monde(rig, "cuisse." + cote, E(0, -7 * s, 0))
+        rot_monde(rig, "pied." + cote, E(0, 7 * s, -10 * s))
+        rot_monde(rig, "antenne1." + cote, E(0, -6 * s + 4, 0))
+        rot_monde(rig, "antenne2." + cote, E(0, 0, 0))
+    rot_monde(rig, "cape", E(0, -10, 0))
+    # main gauche en visière au-dessus des yeux, paume vers le bas
+    orienter_main(rig, "L", (0.43, -0.23, 2.17), (-0.75, -0.4, 0.12), (0.05, 0.2, -1))
+    courber_doigts(rig, "L", 8, 10)
+    # main droite serre le bâton, dos de la main vers nous
+    orienter_main(rig, "R", (-0.56, -0.1, 1.33), (-1, -0.25, 0.05), (0.15, 1, 0))
+    courber_doigts(rig, "R", 85, 40)
+    expression(rig, "joie")
+
+
+def baton(p, rig):
+    """Bâton noueux avec liane et cosse de lotus, tenu par la main droite."""
+    M = p.M
+    bpy.context.view_layer.update()
+    pb = rig.pose.bones["main.R"]
+    Mw = rig.matrix_world @ pb.matrix
+    d = Mw.to_3x3().col[1].normalized(); n = Mw.to_3x3().col[2].normalized()
+    centre = Mw.translation + d * 0.09 + n * 0.06
+    bas = Vector((centre.x + 0.09, centre.y, 0.0)); haut = Vector((centre.x - 0.05, centre.y, 1.95))
+    pts, rs = [], []
+    import random; rnd = random.Random(7)
+    for k in range(14):
+        t = k / 13
+        q = bas.lerp(haut, t) + Vector((rnd.uniform(-0.012, 0.012), rnd.uniform(-0.012, 0.012), 0))
+        pts.append(q); rs.append(0.04 - 0.008 * t + rnd.uniform(-0.004, 0.006))
+    objs = tube("baton", pts, rs, M["bois"])
+    for t, ang in ((0.35, 40), (0.62, 200)):  # nœuds
+        q = bas.lerp(haut, t)
+        objs += tube("noeud", [q, q + Vector((0.05 * math.cos(math.radians(ang)), 0.05 * math.sin(math.radians(ang)), 0.04))],
+                     [0.022, 0.012], M["bois"])
+    liane = []
+    for i in range(80):
+        t = 0.12 + 0.75 * i / 79; a = t * 7 * math.pi
+        liane.append(bas.lerp(haut, t) + Vector((0.05 * math.cos(a), 0.05 * math.sin(a), 0)))
+    objs += tube("liane", liane, [0.011] * 80, M["feuille_claire"])
+    for k in range(5):
+        i = 8 + k * 15
+        fe = feuille("f_liane", M["feuille_claire"], 0.1, 0.04, courbure=0.2, dents=4)
+        a = (0.12 + 0.75 * i / 79) * 7 * math.pi
+        out = Vector((math.cos(a), math.sin(a), 0))
+        placer(fe, liane[i], cadre(out + Vector((0, 0, 0.6)), Vector((0, -1, 0.2))))
+        objs.append(fe)
+    # cosse de lotus
+    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=0.05, radius2=0.11, depth=0.15, location=haut + Vector((0, 0, 0.07)))
+    co = bpy.context.object; co.data.materials.append(M["bois"])
+    bv = co.modifiers.new("b", "BEVEL"); bv.width = 0.025; bv.segments = 5; bv.limit_method = "NONE"
+    bpy.ops.object.shade_smooth(); objs.append(co)
+    for k in range(8):
+        a = 2 * math.pi * k / 7 if k else 0
+        r = 0.06 if k else 0.0
+        objs.append(sphere("trou", haut + Vector((r * math.cos(a), r * math.sin(a), 0.145)), (0.022, 0.022, 0.015), M["noir"], seg=16, anneaux=8))
+    for ang in (30, 160):
+        fe = feuille("f_baton", M["feuille_claire"], 0.17, 0.06, courbure=0.3, dents=5)
+        placer(fe, haut + Vector((0, 0, -0.03)), cadre(Vector((math.cos(math.radians(ang)), math.sin(math.radians(ang)) * 0.3 - 0.2, 0.9)),
+                                                         Vector((0, -1, 0))))
+        objs.append(fe)
+    coll = bpy.data.collections["Exploratrice"]
+    bpy.context.view_layer.update()
+    mws = [(o, o.matrix_world.copy()) for o in objs]
+    for o in objs:
+        for c in o.users_collection:
+            c.objects.unlink(o)
+        coll.objects.link(o)
+        o.parent = rig; o.parent_type = "BONE"; o.parent_bone = "main.R"
+    bpy.context.view_layer.update()
+    for o, mw in mws:
+        o.matrix_world = mw
+
+
+def construire():
+    p = Perso()
+    p.corps(); p.tete(); p.bras(); p.jambes()
+    rig = p.squelette()
+    pose_reference(rig)
+    baton(p, rig)
+    return p, rig
+
+
+# ================================================================ studio et rendu
+def studio(sc, vue="ref", res=(720, 900, 32)):
+    prof = [(-30, 0)] + [(6 + 4 * math.sin(a), 4 - 4 * math.cos(a)) for a in (i * math.pi / 32 for i in range(17))] + [(10, 30)]
+    v = [(x, y, z) for x in (-40, 40) for y, z in prof]; k = len(prof)
+    f = [(i, i + 1, k + i + 1, k + i) for i in range(k - 1)]
+    m = bpy.data.materials.new("cyclo"); m.use_nodes = True; nt = m.node_tree; N = Noeuds(nt)
+    b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = 1
+    tc = N.n("ShaderNodeTexCoord"); sep = N.n("ShaderNodeSeparateXYZ"); N.l(tc.outputs["Object"], sep.inputs[0])
+    t = N.smooth(sep.outputs[2], 0.3, 7.0)
+    col = N.mix(t, COUL["fond_bas"], COUL["fond_haut"])
+    N.l(col, b.inputs["Base Color"]); N.l(col, b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 0.35
+    objet_maillage("cyclo", v, f, m)
+    w = bpy.data.worlds.new("w"); sc.world = w
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.5, 0.5, 0.45, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.5
+    cible = lier(bpy.data.objects.new("cible_cam", None))
+    for nom, loc, e, taille, coul in (("lum_cle", (-2.8, -4.0, 4.2), 650, 3.0, (1, 0.9, 0.78)),
+                                      ("lum_remplissage", (3.0, -3.5, 1.5), 160, 3.0, (1, 0.93, 0.85)),
+                                      ("lum_contre", (2.8, 3.0, 3.5), 420, 2.0, (1, 0.92, 0.8)),
+                                      ("lum_contre2", (-3.0, 2.5, 3.0), 220, 2.0, (0.9, 0.95, 1))):
+        ld = bpy.data.lights.new(nom, "AREA"); ld.energy = e; ld.size = taille; ld.color = coul
+        lo = lier(bpy.data.objects.new(nom, ld)); lo.location = loc
+        tr = lo.constraints.new("TRACK_TO"); tr.target = cible
+    vues = {  # position caméra, cible, focale
+        "ref": ((-1.2, -6.6, 0.95), (0, 0, 1.38), 78),
+        "face": ((0, -6.8, 1.3), (0, 0, 1.38), 75),
+        "profil": ((6.8, -0.3, 1.3), (0, 0, 1.38), 75),
+        "dos": ((1.5, 6.6, 1.4), (0, 0, 1.38), 75),
+        "visage": ((-0.5, -3.2, 2.0), (0.02, 0, 2.05), 85),
+    }
+    loc, tgt, lens = vues[vue]
+    cible.location = tgt
+    cd = bpy.data.cameras.new("Camera"); cd.lens = lens
+    cam = lier(bpy.data.objects.new("Camera", cd)); cam.location = loc
+    cam.constraints.new("TRACK_TO").target = cible
+    sc.camera = cam
+    sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
+    sc.cycles.samples = res[2]; sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 8
+    sc.view_settings.view_transform = os.environ.get("VT", "AgX"); sc.view_settings.look = os.environ.get("LOOK", "AgX - Punchy")
+    sc.render.resolution_x, sc.render.resolution_y = res[0], res[1]
+
+
+def principal():
+    a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    opt = {}
+    i = 0
+    while i < len(a):
+        if a[i] == "--res":
+            opt["res"] = tuple(int(x) for x in a[i + 1:i + 4]); i += 4
+        else:
+            opt[a[i].lstrip("-")] = a[i + 1]; i += 2
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    p, rig = construire()
+    if "expr" in opt:
+        expression(rig, opt["expr"])
+    if "blend" in opt:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(opt["blend"]), compress=True)
+    if "rendu" in opt:
+        studio(sc, opt.get("vue", "ref"), opt.get("res", (720, 900, 32)))
+        sc.render.filepath = os.path.abspath(opt["rendu"])
+        bpy.ops.render.render(write_still=True)
+
+
+if __name__ == "__main__":
+    principal()
