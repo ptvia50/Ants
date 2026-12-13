@@ -275,3 +275,37 @@ def plaquer(o, cible, decalage=0.008):
     sw.wrap_method = "NEAREST_SURFACEPOINT"; sw.wrap_mode = "OUTSIDE_SURFACE"; sw.offset = decalage
     o.modifiers.move(len(o.modifiers) - 1, 0)
     return o
+
+
+def catmull(pts, n=12):
+    """Échantillonne une courbe lisse passant par les points (Catmull-Rom)."""
+    P = [Vector(p) for p in pts]
+    P = [P[0] * 2 - P[1]] + P + [P[-1] * 2 - P[-2]]
+    out = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for k in range(n):
+            t = k / n
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t
+                              + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    out.append(P[-2])
+    return out
+
+
+def ruban(nom, chemin, largeur, epaisseur, normale, mat):
+    """Sangle plate : bande le long du chemin ; normale(p) donne la direction « hors du corps »."""
+    verts, uv, faces = [], [], []
+    L = 0.0
+    for i, p in enumerate(chemin):
+        t = (chemin[min(i + 1, len(chemin) - 1)] - chemin[max(i - 1, 0)]).normalized()
+        nrm = Vector(normale(p)); nrm = (nrm - t * nrm.dot(t)).normalized()
+        w = t.cross(nrm).normalized() * largeur / 2
+        if i:
+            L += (p - chemin[i - 1]).length
+        verts += [tuple(p - w), tuple(p + w)]; uv += [(0, L * 10), (1, L * 10)]
+    for i in range(len(chemin) - 1):
+        faces.append((2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2))
+    o = objet_maillage(nom, verts, faces, mat, uv=uv)
+    so = o.modifiers.new("ep", "SOLIDIFY"); so.thickness = epaisseur; so.offset = 0
+    bv = o.modifiers.new("b", "BEVEL"); bv.width = epaisseur * 0.35; bv.segments = 2
+    return o
