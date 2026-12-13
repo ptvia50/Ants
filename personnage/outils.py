@@ -211,7 +211,12 @@ def mat_feuille(nom, couleur, claire, nervure):
     col = N.mix(N.math("MULTIPLY", ner, 0.8), fond, nervure)
     N.l(col, b.inputs["Base Color"])
     b.inputs["Subsurface Weight"].default_value = 0.0
-    tr = b.inputs.get("Transmission Weight")
+    b.inputs["Sheen Weight"].default_value = 0.25
+    # feuille fine : laisse passer la lumière (translucidité) pour le contre-jour
+    out = nt.nodes["Material Output"]
+    tl = N.n("ShaderNodeBsdfTranslucent"); N.l(col, tl.inputs["Color"])
+    mx = N.n("ShaderNodeMixShader", in_0=0.25)
+    N.l(b.outputs[0], mx.inputs[1]); N.l(tl.outputs[0], mx.inputs[2]); N.l(mx.outputs[0], out.inputs["Surface"])
     return m
 
 
@@ -226,4 +231,47 @@ def placer(o, loc, rot3):
     o.rotation_mode = "QUATERNION"
     o.rotation_quaternion = rot3.to_quaternion()
     o.location = loc
+    return o
+
+
+def bosseler(m, force=0.15, echelle=80.0, distance=0.02):
+    """Relief fin (grain de peau, cuir, tissu) par bosselage procédural."""
+    nt = m.node_tree; N = Noeuds(nt); b = nt.nodes["Principled BSDF"]
+    tx = N.n("ShaderNodeTexNoise", in_Scale=echelle, in_Detail=6.0)
+    bp = N.n("ShaderNodeBump", in_Strength=force, in_Distance=distance)
+    N.l(tx.outputs["Fac"], bp.inputs["Height"]); N.l(bp.outputs["Normal"], b.inputs["Normal"])
+    return m
+
+
+def user_bords(m, clair, seuil=0.52, force=0.8):
+    """Usure : éclaircit les arêtes saillantes (Pointiness de Cycles)."""
+    nt = m.node_tree; N = Noeuds(nt); b = nt.nodes["Principled BSDF"]
+    lien = b.inputs["Base Color"].links
+    src = lien[0].from_socket if lien else tuple(b.inputs["Base Color"].default_value)[:3]
+    geo = N.n("ShaderNodeNewGeometry")
+    tx = N.n("ShaderNodeTexNoise", in_Scale=25.0)
+    usure = N.math("MULTIPLY", N.smooth(geo.outputs["Pointiness"], seuil, seuil + 0.06),
+                   N.math("ADD", tx.outputs["Fac"], 0.2))
+    N.l(N.mix(N.math("MULTIPLY", usure, force), src, clair), b.inputs["Base Color"])
+    return m
+
+
+def tour(nom, profil, mat, n=48):
+    """Objet de révolution autour de Z : profil = [(rayon, z), ...] de bas en haut."""
+    verts, faces = [], []
+    for r, z in profil:
+        for j in range(n):
+            a = 2 * math.pi * j / n
+            verts.append((r * math.cos(a), r * math.sin(a), z))
+    for i in range(len(profil) - 1):
+        for j in range(n):
+            faces.append((i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n, (i + 1) * n + j))
+    return objet_maillage(nom, verts, faces, mat)
+
+
+def plaquer(o, cible, decalage=0.008):
+    """Plaque un objet (feuille) sur la surface d'un autre (Shrinkwrap avant l'épaisseur)."""
+    sw = o.modifiers.new("plaque", "SHRINKWRAP"); sw.target = cible
+    sw.wrap_method = "NEAREST_SURFACEPOINT"; sw.wrap_mode = "OUTSIDE_SURFACE"; sw.offset = decalage
+    o.modifiers.move(len(o.modifiers) - 1, 0)
     return o

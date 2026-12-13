@@ -16,18 +16,18 @@ from mathutils import Vector, Matrix, Euler, Quaternion
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from outils import (Noeuds, materiau, bruiter, sphere, tube, segment, feuille, mat_feuille,
-                    objet_maillage, repere, placer, lier)
+                    objet_maillage, repere, placer, lier, bosseler, user_bords, tour, plaquer)
 
 # ================================================================ charte
 COUL = dict(
-    peau=(0.40, 0.075, 0.026), peau_fonce=(0.13, 0.025, 0.012), joue=(0.62, 0.1, 0.075),
+    peau=(0.42, 0.068, 0.02), peau_fonce=(0.13, 0.025, 0.012), joue=(0.66, 0.1, 0.1),
     rousseur=(0.16, 0.035, 0.015), gant=(0.085, 0.032, 0.014), manchette=(0.16, 0.07, 0.03),
     cuir=(0.12, 0.05, 0.022), ficelle=(0.55, 0.33, 0.12), bois=(0.20, 0.095, 0.04),
     feuille=(0.09, 0.2, 0.018), feuille_claire=(0.26, 0.4, 0.05), nervure=(0.45, 0.55, 0.14),
     lin=(0.62, 0.53, 0.34), gland=(0.55, 0.28, 0.07), cupule=(0.17, 0.085, 0.035),
-    baie=(0.42, 0.02, 0.07), semelle=(0.16, 0.085, 0.04), chaussette=(0.12, 0.2, 0.04),
+    baie=(0.42, 0.02, 0.07), semelle=(0.2, 0.11, 0.05), chaussette=(0.12, 0.2, 0.04),
     sourcil=(0.06, 0.015, 0.008), bouche=(0.12, 0.008, 0.01), langue=(0.6, 0.12, 0.12),
-    fond_haut=(0.16, 0.36, 0.18), fond_bas=(0.95, 0.78, 0.55),
+    fond_haut=(0.2, 0.38, 0.22), fond_bas=(1.0, 0.75, 0.5),
 )
 
 # Tête : centre, rayons (avant déformation)
@@ -41,10 +41,12 @@ def gauss(n, c, s):
 def deform_tete(n):
     f = 1.0
     for s in (1, -1):
-        f += 0.075 * gauss(n, (0.55 * s, -0.72, -0.42), 0.38)  # joues rondes
-    f += 0.03 * gauss(n, (0, -0.8, -0.6), 0.3)  # museau / menton
-    f += 0.05 * max(0.0, n.z) ** 2  # crâne haut
-    f -= 0.06 * max(0.0, -n.z) ** 2 * max(0.0, n.y + 0.3)  # mâchoire plus fine à l'arrière
+        f += 0.11 * gauss(n, (0.58 * s, -0.7, -0.38), 0.36)  # joues rondes et pleines
+        f -= 0.05 * gauss(n, (0.75 * s, -0.25, -0.62), 0.35)  # mâchoire affinée sous les joues
+    f += 0.035 * gauss(n, (0, -0.78, -0.62), 0.28)  # petit menton rond
+    f += 0.06 * max(0.0, n.z) ** 2  # crâne haut
+    f += 0.03 * gauss(n, (0, -0.8, 0.55), 0.45)  # front bombé
+    f -= 0.09 * max(0.0, -n.z) ** 2 * max(0.0, n.y + 0.3)  # mâchoire plus fine à l'arrière
     return f
 
 
@@ -68,7 +70,7 @@ def cadre(axe_y, axe_z):
 # ================================================================ matériaux
 def materiaux():
     M = {}
-    M["peau"] = bruiter(materiau("peau", COUL["peau"], 0.42, sss=0.08), 0.12, 25)
+    M["peau"] = bruiter(materiau("peau", COUL["peau"], 0.45, sss=0.15), 0.12, 25)
     M["gant"] = bruiter(materiau("gant", COUL["gant"], 0.6), 0.25, 30)
     M["manchette"] = bruiter(materiau("manchette", COUL["manchette"], 0.65), 0.3, 25)
     M["cuir"] = bruiter(materiau("cuir", COUL["cuir"], 0.6), 0.3, 18)
@@ -91,7 +93,20 @@ def materiaux():
     M["feuille_claire"] = mat_feuille("feuille_claire", COUL["feuille_claire"],
                                       tuple(min(1, c * 1.3) for c in COUL["feuille_claire"]), COUL["nervure"])
     M["oeil"] = mat_oeil()
-    M["tete"] = mat_tete()
+    M["tete"] = bosseler(mat_tete(), 0.06, 140, 0.01)
+    # relief et usure : matières douces comme sur la référence
+    bosseler(M["peau"], 0.08, 120, 0.01)
+    for k, (f, e) in dict(gant=(0.25, 70), manchette=(0.3, 60), lin=(0.35, 160), bois=(0.5, 25),
+                          cupule=(0.8, 140), semelle=(0.4, 50), chaussette=(0.5, 120), ficelle=(0.6, 200),
+                          feuille=(0.12, 35), feuille_claire=(0.12, 35)).items():
+        bosseler(M[k], f, e)
+    M["cuir"] = user_bords(bosseler(M["cuir"], 0.3, 45), (0.3, 0.16, 0.07), 0.53, 0.7)
+    M["cuir_botte"] = user_bords(bosseler(bruiter(materiau("cuir_botte", COUL["cuir"], 0.7), 0.4, 12), 0.45, 35),
+                                 (0.34, 0.2, 0.1), 0.53, 0.8)
+    M["semelle"] = user_bords(M["semelle"], (0.36, 0.22, 0.11), 0.52, 0.8)
+    M["cosse"] = user_bords(bosseler(bruiter(materiau("cosse", (0.3, 0.17, 0.08), 0.7), 0.35, 30), 0.5, 60), (0.5, 0.33, 0.17), 0.5, 0.8)
+    M["liane"] = bosseler(bruiter(materiau("liane", (0.2, 0.38, 0.05), 0.45, sss=0.1), 0.25, 20), 0.2, 80)
+    M["paupiere"] = bosseler(bruiter(materiau("paupiere", tuple(c * 0.92 for c in COUL["peau"]), 0.45, sss=0.15), 0.1, 25), 0.06, 140, 0.01)
     return M
 
 
@@ -102,9 +117,9 @@ def mat_oeil():
     tc = N.n("ShaderNodeTexCoord"); sep = N.n("ShaderNodeSeparateXYZ"); N.l(tc.outputs["Object"], sep.inputs[0])
     c = N.math("MULTIPLY", sep.outputs[1], -1.0)
     r = N.n("ShaderNodeValToRGB"); cr = r.color_ramp
-    pts = [(0.0, (0.9, 0.88, 0.85)), (0.70, (0.9, 0.88, 0.85)), (0.735, (0.04, 0.012, 0.005)),
-           (0.76, (0.14, 0.045, 0.012)), (0.85, (0.36, 0.14, 0.03)), (0.9, (0.62, 0.3, 0.06)),
-           (0.915, (0.02, 0.008, 0.004)), (1.0, (0.0, 0.0, 0.0))]
+    pts = [(0.0, (0.9, 0.88, 0.85)), (0.68, (0.9, 0.88, 0.85)), (0.71, (0.05, 0.015, 0.005)),
+           (0.735, (0.2, 0.065, 0.015)), (0.83, (0.45, 0.18, 0.035)), (0.89, (0.78, 0.42, 0.09)),
+           (0.905, (0.02, 0.008, 0.004)), (1.0, (0.0, 0.0, 0.0))]
     cr.elements[0].position, cr.elements[0].color = pts[0][0], (*pts[0][1], 1)
     cr.elements[1].position, cr.elements[1].color = pts[-1][0], (*pts[-1][1], 1)
     for p, col in pts[1:-1]:
@@ -136,6 +151,10 @@ def mat_tete():
     taches = N.math("MULTIPLY", taches, zone_r)
     tn = N.n("ShaderNodeTexNoise", in_Scale=20.0)
     col = N.mix(N.math("MULTIPLY", tn.outputs["Fac"], 0.25), COUL["peau"], tuple(c * 0.8 for c in COUL["peau"]))
+    dm = N.n("ShaderNodeVectorMath", operation="DISTANCE"); N.l(tc.outputs["Object"], dm.inputs[0])
+    dm.inputs[1].default_value = (0, -0.9, -0.3)
+    museau = N.math("SUBTRACT", 1.0, N.smooth(dm.outputs["Value"], 0.15, 0.75))
+    col = N.mix(N.math("MULTIPLY", museau, 0.6), col, (0.6, 0.15, 0.055))
     col = N.mix(N.math("MULTIPLY", joue, 0.8), col, COUL["joue"])
     col = N.mix(N.math("MULTIPLY", taches, 0.75), col, COUL["rousseur"])
     col = N.mix(N.math("MULTIPLY", fonce, 0.9), col, COUL["peau_fonce"])
@@ -171,11 +190,11 @@ class Perso:
         self.att(segment("cou", (0, 0.01, 1.6), (0, 0.0, 1.84), 0.085, 0.09, M["peau"]), "cou")
         # nez
         p, n = sur_tete(3, -12, 0.018)
-        self.att(sphere("nez", p, (0.042, 0.035, 0.034), M["peau"]), "tete")
+        self.att(sphere("nez", p, (0.034, 0.028, 0.027), M["peau"]), "tete")
         self.yeux(); self.bouche(); self.antennes(); self.chapeau()
 
     def yeux(self):
-        M = self.M; re = 0.112 * TR.x / 0.34
+        M = self.M; re = 0.12 * TR.x / 0.34
         for s, cote in ((1, "L"), (-1, "R")):
             p, n = sur_tete(27 * s, 1, 0.072)
             f = (n + Vector((0, -1.4, 0))).normalized()  # les yeux regardent devant
@@ -192,18 +211,37 @@ class Perso:
                 for j in range(nu + 1):
                     b = math.pi * j / nu - math.pi / 2
                     d = (f * math.cos(b) + h * math.sin(b)) * math.cos(a) + u * math.sin(a)
-                    verts.append(tuple(p + d * re * 1.05))
+                    verts.append(tuple(p + d * re * 1.03))
             for i in range(nv):
                 for j in range(nu):
                     k = i * (nu + 1) + j
                     faces.append((k, k + 1, k + nu + 2, k + nu + 1))
             for i in range(nv + 1):  # côté arrière fermé par la tête : on prolonge vers l'arrière
                 pass
-            lid = objet_maillage("paupiere." + cote, verts, faces, M["peau"])
+            lid = objet_maillage("paupiere." + cote, verts, faces, M["paupiere"])
             so = lid.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.012; so.offset = 1
             sd = lid.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 1
             self.att(lid, "paupiere." + cote)
             self.os_("paupiere." + cote, p, p + h * 0.08, "tete")
+            # paupière inférieure : donne la forme en amande (remonte quand elle sourit)
+            verts = []
+            for i in range(nv + 1):
+                a = math.pi / 2 * i / nv
+                for j in range(nu + 1):
+                    b = math.pi * j / nu - math.pi / 2
+                    d = (f * math.cos(b) + h * math.sin(b)) * math.cos(a) - u * math.sin(a)
+                    verts.append(tuple(p + d * re * 1.025))
+            low = objet_maillage("paupiere_inf." + cote, verts, [fc[::-1] for fc in faces], M["paupiere"])
+            so = low.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.01; so.offset = 1
+            sd = low.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 1
+            self.att(low, "paupiere_inf." + cote)
+            self.os_("paupiere_inf." + cote, p, p + h * 0.08, "tete")
+            pts = []
+            for k in range(9):  # fin trait sous l'oeil
+                b = math.radians(-80 + 160 * k / 8)
+                pts.append(p + (f * math.cos(b) + h * math.sin(b)) * re * 1.06 - u * 0.004)
+            self.att(tube("cils_inf." + cote, pts, [0.003 + 0.003 * math.sin(math.pi * k / 8) for k in range(9)],
+                          M["cils"]), "paupiere_inf." + cote)
             # trait de cils épais sur le bord de la paupière
             ext = -s  # côté extérieur = -s*h
             pts, rs = [], []
@@ -212,15 +250,16 @@ class Perso:
                 d = f * math.cos(b) + h * math.sin(b)
                 pts.append(p + d * re * 1.1 + u * 0.004)
                 ext_t = (math.sin(b) * ext + 1) / 2  # 1 côté extérieur
-                rs.append(0.006 + 0.008 * math.sin(math.pi * k / 8) + 0.004 * ext_t)
+                rs.append(0.009 + 0.01 * math.sin(math.pi * k / 8) + 0.007 * ext_t)
             self.att(tube("cils." + cote, pts, rs, M["cils"]), "paupiere." + cote)
-            for k, b in enumerate((60, 75, 88)):  # petits cils recourbés au coin extérieur
+            for k, b in enumerate((40, 52, 64, 76, 88)):  # longs cils recourbés vers l'extérieur
                 b = math.radians(b) * ext
                 d = f * math.cos(b) + h * math.sin(b)
                 a0 = p + d * re * 1.1
-                a1 = a0 + d * 0.035 + u * 0.025
-                a2 = a1 + d * 0.02 + u * 0.03 - f * 0.005
-                self.att(tube("cil", [a0, a1, a2], [0.006, 0.004, 0.0015], M["cils"], bouts=False), "paupiere." + cote)
+                lg = 0.7 + 0.3 * k / 4
+                a1 = a0 + (d * 0.045 + u * 0.03) * lg
+                a2 = a1 + (d * 0.03 + u * 0.04 - f * 0.006) * lg
+                self.att(tube("cil", [a0, a1, a2], [0.008, 0.005, 0.0015], M["cils"], bouts=False), "paupiere." + cote)
             # reflet fixe (ne suit pas le globe)
             hl = p + f * re * 1.02 + u * re * 0.35 + h * re * 0.25 * s
             self.att(sphere("reflet." + cote, hl, (0.016, 0.016, 0.016), M["reflet"], seg=16, anneaux=8), "tete")
@@ -229,7 +268,7 @@ class Perso:
             for lon, lat, lev in ((7, 24, 0.010), (16, 31, 0.012), (28, 34, 0.012), (40, 29, 0.008), (47, 22, 0.004)):
                 q, nq = sur_tete(lon * s, lat, -lev)
                 pts.append(q)
-            self.att(tube("sourcil." + cote, pts, [0.018, 0.024, 0.022, 0.014, 0.006], M["sourcil"]), "sourcil." + cote)
+            self.att(tube("sourcil." + cote, pts, [0.012, 0.017, 0.016, 0.01, 0.004], M["sourcil"]), "sourcil." + cote)
             sm, _ = sur_tete(26 * s, 33)
             self.os_("sourcil." + cote, sm, sm + Vector((0, 0, 0.06)), "tete")
 
@@ -332,7 +371,7 @@ class Perso:
     # ------------------------------------------------------------ chapeau
     def chapeau(self):
         M = self.M
-        c = TC + Vector((0, -0.01, TR.z * 0.78))
+        c = TC + Vector((0, 0.01, TR.z * 0.88))
         self.os_("chapeau", c, c + Vector((0, 0, 0.2)), "tete")
         cal = sphere("calotte", c, (TR.x * 1.02, TR.y * 1.05, 0.27), M["feuille"],
                      deform=lambda n: 1.0 if n.z > -0.2 else 0.98)
@@ -357,6 +396,21 @@ class Perso:
         so = bord.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.012; so.offset = 0
         bord.location = c + Vector((0, -0.02, -0.02))
         self.att(bord, "chapeau")
+        # la calotte est faite de grandes feuilles cousues, plaquées sur le dôme
+        sommet = c + Vector((0, 0, 0.27))
+        for k in range(7):
+            a = 2 * math.pi * k / 7 + 0.2
+            out = Vector((math.cos(a), math.sin(a), 0))
+            fe = feuille("f_calotte", M["feuille"] if k % 2 else M["feuille_claire"], 0.5, 0.2, courbure=0.0, dents=6)
+            placer(fe, sommet + out * 0.02, cadre(out + Vector((0, 0, -0.75)), out + Vector((0, 0, 1.0))))
+            plaquer(fe, cal, 0.006 + 0.002 * (k % 2)); self.att(fe, "chapeau")
+        # le bord aussi : feuilles rayonnantes qui débordent en dents
+        for k in range(11):
+            a = 2 * math.pi * k / 11
+            out = Vector((math.cos(a), math.sin(a), 0))
+            fe = feuille("f_bord", M["feuille"] if k % 3 else M["feuille_claire"], 0.3, 0.13, courbure=0.0, dents=6)
+            placer(fe, c + Vector((0.32 * out.x, 0.3 * out.y, 0)), cadre(out, Vector((0, 0, 1))))
+            plaquer(fe, bord, 0.005 + 0.002 * (k % 2)); self.att(fe, "chapeau")
         # ruban de ficelle + points en X
         pts = [c + Vector((TR.x * 1.03 * math.cos(a), TR.y * 1.06 * math.sin(a), 0.02))
                for a in (2 * math.pi * k / 32 for k in range(33))]
@@ -475,11 +529,10 @@ class Perso:
         M = self.M
         c = Vector((0.32, -0.15, 1.08))
         R = Euler((0, 0, math.radians(-12))).to_matrix()
-        bpy.ops.mesh.primitive_cube_add(location=c)
-        o = bpy.context.object; o.name = "sac"; o.scale = (0.19, 0.075, 0.17)
-        o.rotation_euler = (0, 0, math.radians(-12)); o.data.materials.append(M["cuir"])
-        bv = o.modifiers.new("b", "BEVEL"); bv.width = 0.06; bv.segments = 6; bv.limit_method = "NONE"
-        bpy.ops.object.shade_smooth(); self.att(o, "bassin")
+        # sacoche rebondie : ellipsoïde aplati, plus large et ronde en bas
+        o = sphere("sac", c + Vector((0, 0, -0.01)), (0.2, 0.085, 0.175), M["cuir"], rot=R,
+                   deform=lambda n: (1 + 0.12 * max(0, -n.z) - 0.08 * max(0, n.z) ** 2) * (1 - 0.25 * abs(n.y) ** 3))
+        self.att(o, "bassin")
         # rabat arrondi en bas
         verts, faces = [], []
         prof = []
@@ -576,19 +629,38 @@ class Perso:
 
     def botte(self, s, cote, b):
         M = self.M; P = "pied." + cote
-        self.att(segment("tige", b + Vector((0, 0.03, 0.13)), b + Vector((0, 0.02, 0.42)), 0.14, 0.128, M["cuir"], renfle=0.04), P)
-        self.att(sphere("bout", b + Vector((0, -0.17, 0.1)), (0.16, 0.26, 0.115), M["cuir"],
-                        deform=lambda n: 1 + 0.08 * max(0, -n.y) * max(0, n.z)), P)
-        self.att(sphere("semelle", b + Vector((0, -0.1, 0.04)), (0.17, 0.34, 0.045), M["semelle"],
+        cb = M["cuir_botte"]
+        # tige + bout fusionnés en une seule forme organique (remaillage voxel puis lissage)
+        tige = segment("tige", b + Vector((0, 0.03, 0.14)), b + Vector((0, 0.02, 0.42)), 0.15, 0.13, cb, renfle=0.05)
+        bout = sphere("bout", b + Vector((0, -0.19, 0.11)), (0.175, 0.3, 0.13), cb,
+                      deform=lambda n: 1 + 0.1 * max(0, -n.y) * max(0, n.z) - 0.06 * max(0, -n.z))
+        plis = []
+        for z in (0.25, 0.32):  # plis du cuir sur la cheville
+            pts = [b + Vector((0.142 * math.cos(a), 0.03 + 0.142 * math.sin(a), z + 0.015 * math.sin(3 * a + z * 20)))
+                   for a in (2 * math.pi * k / 24 for k in range(25))]
+            plis.append(tube("pli", pts, [0.014] * 25, cb, bouts=False)[0])
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in plis:
+            o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.object.convert(target="MESH")
+        for o in [tige, bout] + plis:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = tige
+        bpy.ops.object.join()
+        rm = tige.modifiers.new("remail", "REMESH"); rm.mode = "VOXEL"; rm.voxel_size = 0.008
+        sm = tige.modifiers.new("lisse", "SMOOTH"); sm.factor = 0.8; sm.iterations = 8
+        bpy.ops.object.shade_smooth()
+        tige.name = "botte"; self.att(tige, P)
+        self.att(sphere("semelle", b + Vector((0, -0.12, 0.045)), (0.19, 0.39, 0.055), M["semelle"],
                         deform=lambda n: 1 + 0.25 * max(0, -n.z) ** 0.5 * 0), P)
         for k in range(6):  # crampons
-            y = -0.3 + 0.1 * k
-            self.att(segment("cran", b + Vector((-0.11, y, 0.008)), b + Vector((0.11, y, 0.008)), 0.016, 0.016, M["semelle"]), P)
+            y = -0.4 + 0.11 * k
+            self.att(segment("cran", b + Vector((-0.15, y, 0.012)), b + Vector((0.15, y, 0.012)), 0.02, 0.02, M["semelle"]), P)
         # revers : bourrelet de chaussette verte + rebord de cuir
         bpy.ops.mesh.primitive_torus_add(location=b + Vector((0, 0.02, 0.48)), major_radius=0.105, minor_radius=0.035)
         o = bpy.context.object; o.data.materials.append(M["chaussette"]); bpy.ops.object.shade_smooth(); self.att(o, P)
         pts = [b + Vector((0.135 * math.cos(a), 0.02 + 0.135 * math.sin(a), 0.43)) for a in (2 * math.pi * k / 24 for k in range(25))]
-        self.att(tube("rebord", pts, [0.022] * 25, M["cuir"], bouts=False), P)
+        self.att(tube("rebord", pts, [0.026] * 25, cb, bouts=False), P)
         # lacets croisés + œillets + nœud
         f = -0.105
         for k in range(4):
@@ -686,13 +758,13 @@ def orienter_main(rig, cote, poignet, d1, n1):
 
 EXPRESSIONS = {
     # bouche, paupière (deg, + = plus ouvert), sourcils (montée, rotation), regard (x, z)
-    "joie": dict(bouche="joie", paupiere=58, sourcil=(0.012, 0), regard=(0.32, 0.2)),
+    "joie": dict(bouche="joie", paupiere=48, inf=-50, sourcil=(0.012, 0), regard=(0.3, 0.14)),
     "neutre": dict(bouche="neutre", paupiere=60, sourcil=(0.0, 0), regard=(0, 0)),
-    "sourire": dict(bouche="sourire", paupiere=55, sourcil=(0.008, 0), regard=(0, 0)),
-    "surprise": dict(bouche="o", paupiere=85, sourcil=(0.03, 0), regard=(0, 0.1)),
+    "sourire": dict(bouche="sourire", inf=-48, paupiere=50, sourcil=(0.008, 0), regard=(0, 0)),
+    "surprise": dict(bouche="o", inf=-70, paupiere=85, sourcil=(0.03, 0), regard=(0, 0.1)),
     "triste": dict(bouche="triste", paupiere=40, sourcil=(0.0, 14), regard=(0, -0.3)),
-    "peur": dict(bouche="peur", paupiere=80, sourcil=(0.02, 10), regard=(0.3, 0)),
-    "cligne": dict(bouche="sourire", paupiere=-88, sourcil=(0.0, 0), regard=(0, 0)),
+    "peur": dict(bouche="peur", inf=-68, paupiere=80, sourcil=(0.02, 10), regard=(0.3, 0)),
+    "cligne": dict(bouche="sourire", inf=-20, paupiere=-60, sourcil=(0.0, 0), regard=(0, 0)),
 }
 
 
@@ -712,6 +784,8 @@ def expression(rig, nom, coupe=None):
     for cote, s in (("L", 1), ("R", -1)):
         pb = rig.pose.bones["paupiere." + cote]
         pb.rotation_quaternion = Euler((0, math.radians(ex["paupiere"]), 0)).to_quaternion()
+        pb = rig.pose.bones["paupiere_inf." + cote]
+        pb.rotation_quaternion = Euler((0, math.radians(ex.get("inf", -55)), 0)).to_quaternion()
         pb = rig.pose.bones["sourcil." + cote]
         pb.location = (0, ex["sourcil"][0], 0)
         pb.rotation_quaternion = Euler((0, 0, math.radians(ex["sourcil"][1] * s))).to_quaternion()
@@ -724,16 +798,17 @@ def expression(rig, nom, coupe=None):
 
 def pose_reference(rig):
     """La pose de l'image de référence : bâton à droite, main en visière, regard au loin."""
-    rot_monde(rig, "racine", E(0, 0, 22))
+    rot_monde(rig, "racine", E(0, 0, 30))
     rot_monde(rig, "cou", E(-3, 3, -6))
-    rot_monde(rig, "tete", E(-6, 7, -4))
+    rot_monde(rig, "tete", E(-7, 8, -9))
     rot_monde(rig, "colonne", E(0, -2, -4))
     for cote, s in (("L", 1), ("R", -1)):
-        rot_monde(rig, "cuisse." + cote, E(0, -7 * s, 0))
-        rot_monde(rig, "pied." + cote, E(0, 7 * s, -10 * s))
+        rot_monde(rig, "cuisse." + cote, E(0, -14 * s if s > 0 else 10, 0))
+        rot_monde(rig, "tibia." + cote, E(0, 5 * s if s > 0 else 0, 0))
+        rot_monde(rig, "pied." + cote, E(0, 9 * s if s > 0 else -10, -28 if s > 0 else 12))
         rot_monde(rig, "antenne1." + cote, E(0, -6 * s + 4, 0))
         rot_monde(rig, "antenne2." + cote, E(0, 0, 0))
-    rot_monde(rig, "cape", E(0, -10, 0))
+    rot_monde(rig, "cape", E(-8, -28, 10))
     # main gauche en visière au-dessus des yeux, paume vers le bas
     orienter_main(rig, "L", (0.43, -0.23, 2.17), (-0.75, -0.4, 0.12), (0.05, 0.2, -1))
     courber_doigts(rig, "L", 8, 10)
@@ -758,7 +833,7 @@ def baton(p, rig):
         t = k / 13
         q = bas.lerp(haut, t) + Vector((rnd.uniform(-0.012, 0.012), rnd.uniform(-0.012, 0.012), 0))
         pts.append(q); rs.append(0.04 - 0.008 * t + rnd.uniform(-0.004, 0.006))
-    objs = tube("baton", pts, rs, M["bois"])
+    objs = tube("baton", pts, [r * 1.25 for r in rs], M["bois"])
     for t, ang in ((0.35, 40), (0.62, 200)):  # nœuds
         q = bas.lerp(haut, t)
         objs += tube("noeud", [q, q + Vector((0.05 * math.cos(math.radians(ang)), 0.05 * math.sin(math.radians(ang)), 0.04))],
@@ -766,8 +841,8 @@ def baton(p, rig):
     liane = []
     for i in range(80):
         t = 0.12 + 0.75 * i / 79; a = t * 7 * math.pi
-        liane.append(bas.lerp(haut, t) + Vector((0.05 * math.cos(a), 0.05 * math.sin(a), 0)))
-    objs += tube("liane", liane, [0.011] * 80, M["feuille_claire"])
+        liane.append(bas.lerp(haut, t) + Vector((0.062 * math.cos(a), 0.062 * math.sin(a), 0)))
+    objs += tube("liane", liane, [0.016] * 80, M["liane"])
     for k in range(5):
         i = 8 + k * 15
         fe = feuille("f_liane", M["feuille_claire"], 0.1, 0.04, courbure=0.2, dents=4)
@@ -776,14 +851,17 @@ def baton(p, rig):
         placer(fe, liane[i], cadre(out + Vector((0, 0, 0.6)), Vector((0, -1, 0.2))))
         objs.append(fe)
     # cosse de lotus
-    bpy.ops.mesh.primitive_cone_add(vertices=48, radius1=0.05, radius2=0.11, depth=0.15, location=haut + Vector((0, 0, 0.07)))
-    co = bpy.context.object; co.data.materials.append(M["bois"])
-    bv = co.modifiers.new("b", "BEVEL"); bv.width = 0.025; bv.segments = 5; bv.limit_method = "NONE"
-    bpy.ops.object.shade_smooth(); objs.append(co)
-    for k in range(8):
-        a = 2 * math.pi * k / 7 if k else 0
-        r = 0.06 if k else 0.0
-        objs.append(sphere("trou", haut + Vector((r * math.cos(a), r * math.sin(a), 0.145)), (0.022, 0.022, 0.015), M["noir"], seg=16, anneaux=8))
+    prof = [(0.035, -0.02), (0.045, 0.02), (0.065, 0.07), (0.09, 0.12), (0.112, 0.165), (0.118, 0.185),
+            (0.112, 0.2), (0.09, 0.205), (0.0, 0.206)]
+    co = tour("cosse", prof, M["cosse"])
+    sd = co.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 2
+    co.location = haut + Vector((0, 0, 0.0)); objs.append(co)
+    for k in range(10):  # alvéoles avec graines
+        a = 2 * math.pi * (k - 1) / 9 if k else 0
+        r = 0.068 if k else 0.0
+        q = haut + Vector((r * math.cos(a), r * math.sin(a), 0.205))
+        objs.append(sphere("trou", q, (0.024, 0.024, 0.02), M["noir"], seg=16, anneaux=8))
+        objs.append(sphere("graine", q + Vector((0, 0, -0.008)), (0.016,) * 3, M["gland"], seg=16, anneaux=8))
     for ang in (30, 160):
         fe = feuille("f_baton", M["feuille_claire"], 0.17, 0.06, courbure=0.3, dents=5)
         placer(fe, haut + Vector((0, 0, -0.03)), cadre(Vector((math.cos(math.radians(ang)), math.sin(math.radians(ang)) * 0.3 - 0.2, 0.9)),
@@ -819,24 +897,26 @@ def studio(sc, vue="ref", res=(720, 900, 32)):
     m = bpy.data.materials.new("cyclo"); m.use_nodes = True; nt = m.node_tree; N = Noeuds(nt)
     b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = 1
     tc = N.n("ShaderNodeTexCoord"); sep = N.n("ShaderNodeSeparateXYZ"); N.l(tc.outputs["Object"], sep.inputs[0])
-    t = N.smooth(sep.outputs[2], 0.3, 7.0)
+    t = N.smooth(sep.outputs[2], -0.5, 4.5)
     col = N.mix(t, COUL["fond_bas"], COUL["fond_haut"])
     N.l(col, b.inputs["Base Color"]); N.l(col, b.inputs["Emission Color"])
     b.inputs["Emission Strength"].default_value = 0.35
     objet_maillage("cyclo", v, f, m)
     w = bpy.data.worlds.new("w"); sc.world = w
-    w.node_tree.nodes["Background"].inputs[0].default_value = (0.5, 0.5, 0.45, 1)
-    w.node_tree.nodes["Background"].inputs[1].default_value = 0.5
+    w.node_tree.nodes["Background"].inputs[0].default_value = (0.55, 0.62, 0.45, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.45
     cible = lier(bpy.data.objects.new("cible_cam", None))
-    for nom, loc, e, taille, coul in (("lum_cle", (-2.8, -4.0, 4.2), 650, 3.0, (1, 0.9, 0.78)),
-                                      ("lum_remplissage", (3.0, -3.5, 1.5), 160, 3.0, (1, 0.93, 0.85)),
-                                      ("lum_contre", (2.8, 3.0, 3.5), 420, 2.0, (1, 0.92, 0.8)),
-                                      ("lum_contre2", (-3.0, 2.5, 3.0), 220, 2.0, (0.9, 0.95, 1))):
+    # éclairage studio « photo » : clé chaude douce, contre-jours marqués pour les reflets de bord
+    for nom, loc, e, taille, coul in (("lum_cle", (-3.0, -4.2, 4.6), 750, 4.0, (1, 0.86, 0.7)),
+                                      ("lum_remplissage", (3.6, -3.2, 1.2), 160, 4.0, (0.9, 0.95, 1)),
+                                      ("lum_contre", (2.6, 3.2, 3.2), 950, 1.6, (1, 0.8, 0.55)),
+                                      ("lum_contre2", (-2.8, 2.8, 2.8), 450, 1.6, (1, 0.9, 0.75)),
+                                      ("lum_dessus", (0.3, -0.5, 6.0), 220, 3.0, (1, 0.97, 0.9))):
         ld = bpy.data.lights.new(nom, "AREA"); ld.energy = e; ld.size = taille; ld.color = coul
         lo = lier(bpy.data.objects.new(nom, ld)); lo.location = loc
         tr = lo.constraints.new("TRACK_TO"); tr.target = cible
     vues = {  # position caméra, cible, focale
-        "ref": ((-1.2, -6.6, 0.95), (0, 0, 1.38), 78),
+        "ref": ((-1.2, -6.6, 0.85), (0, 0, 1.36), 80),
         "face": ((0, -6.8, 1.3), (0, 0, 1.38), 75),
         "profil": ((6.8, -0.3, 1.3), (0, 0, 1.38), 75),
         "dos": ((1.5, 6.6, 1.4), (0, 0, 1.38), 75),
@@ -847,10 +927,15 @@ def studio(sc, vue="ref", res=(720, 900, 32)):
     cd = bpy.data.cameras.new("Camera"); cd.lens = lens
     cam = lier(bpy.data.objects.new("Camera", cd)); cam.location = loc
     cam.constraints.new("TRACK_TO").target = cible
+    net = lier(bpy.data.objects.new("mise_au_point", None)); net.location = (0.05, -0.3, 1.75)
+    cd.dof.use_dof = True; cd.dof.focus_object = net; cd.dof.aperture_fstop = 5.6
     sc.camera = cam
     sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"
     sc.cycles.samples = res[2]; sc.cycles.use_denoising = True
-    sc.cycles.max_bounces = 6; sc.cycles.transparent_max_bounces = 8
+    sc.cycles.max_bounces = 8; sc.cycles.transparent_max_bounces = 8
+    sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.01
+    sc.cycles.denoiser = "OPENIMAGEDENOISE"; sc.render.film_transparent = False
+    sc.view_settings.exposure = -0.55
     sc.view_settings.view_transform = os.environ.get("VT", "AgX"); sc.view_settings.look = os.environ.get("LOOK", "AgX - Punchy")
     sc.render.resolution_x, sc.render.resolution_y = res[0], res[1]
 
