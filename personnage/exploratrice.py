@@ -20,14 +20,15 @@ from outils import (Noeuds, materiau, bruiter, sphere, tube, segment, feuille, m
 
 # ================================================================ charte
 COUL = dict(
-    peau=(0.3, 0.05, 0.016), peau_fonce=(0.1, 0.018, 0.008), joue=(0.45, 0.06, 0.05),
-    rousseur=(0.16, 0.035, 0.015), gant=(0.12, 0.05, 0.022), manchette=(0.16, 0.07, 0.03),
-    cuir=(0.13, 0.05, 0.018), ficelle=(0.55, 0.33, 0.12), bois=(0.12, 0.055, 0.022),
+    peau=(0.36, 0.1, 0.036), peau_fonce=(0.11, 0.028, 0.012), joue=(0.5, 0.11, 0.07),
+    membre=(0.25, 0.065, 0.028), gastre=(0.2, 0.05, 0.022),
+    rousseur=(0.16, 0.035, 0.015), gant=(0.075, 0.028, 0.013), manchette=(0.16, 0.07, 0.03),
+    cuir=(0.085, 0.034, 0.013), ficelle=(0.55, 0.33, 0.12), bois=(0.17, 0.09, 0.042),
     feuille=(0.06, 0.15, 0.012), feuille_claire=(0.17, 0.3, 0.03), nervure=(0.38, 0.45, 0.12),
     lin=(0.62, 0.53, 0.34), gland=(0.6, 0.27, 0.05), cupule=(0.17, 0.085, 0.035),
-    baie=(0.55, 0.015, 0.06), semelle=(0.2, 0.11, 0.05), chaussette=(0.12, 0.2, 0.04),
-    sourcil=(0.06, 0.015, 0.008), bouche=(0.12, 0.008, 0.01), langue=(0.6, 0.12, 0.12),
-    fond_haut=(0.22, 0.34, 0.22), fond_bas=(0.92, 0.7, 0.5),
+    baie=(0.55, 0.015, 0.06), semelle=(0.13, 0.07, 0.032), chaussette=(0.075, 0.1, 0.025),
+    sourcil=(0.06, 0.015, 0.008), bouche=(0.12, 0.008, 0.01), langue=(0.42, 0.075, 0.07),
+    fond_haut=(0.2, 0.3, 0.22), fond_milieu=(0.55, 0.6, 0.45), fond_bas=(0.6, 0.43, 0.32),
 )
 
 # Tête : centre, rayons (avant déformation)
@@ -51,6 +52,8 @@ def deform_tete(n):
     for s in (1, -1):
         f -= 0.02 * gauss(n, (0.07 * s, -0.96, -0.24), 0.04)  # narines
     f += 0.06 * max(0.0, n.z) ** 2  # crâne haut
+    f -= 0.24 * max(0.0, -n.z) * abs(n.x) ** 1.3  # bas du visage en cœur : mâchoire étroite
+    f += 0.05 * gauss(n, (0, -0.85, -0.5), 0.3)  # museau qui avance
     f += 0.03 * gauss(n, (0, -0.8, 0.55), 0.45)  # front bombé
     f -= 0.09 * max(0.0, -n.z) ** 2 * max(0.0, n.y + 0.3)  # mâchoire plus fine à l'arrière
     return f
@@ -76,7 +79,9 @@ def cadre(axe_y, axe_z):
 # ================================================================ matériaux
 def materiaux():
     M = {}
-    M["peau"] = bruiter(materiau("peau", COUL["peau"], 0.45, sss=0.15), 0.12, 25)
+    M["peau"] = bruiter(materiau("peau", COUL["peau"], 0.5, sss=0.15), 0.12, 25)
+    M["membre"] = bosseler(bruiter(materiau("membre", COUL["membre"], 0.5, sss=0.1), 0.18, 12), 0.1, 90, 0.01)
+    M["gastre"] = mat_gastre()
     M["gant"] = bruiter(materiau("gant", COUL["gant"], 0.6), 0.25, 30)
     M["manchette"] = bruiter(materiau("manchette", COUL["manchette"], 0.65), 0.3, 25)
     M["cuir"] = bruiter(materiau("cuir", COUL["cuir"], 0.6), 0.3, 18)
@@ -107,19 +112,62 @@ def materiaux():
                           feuille=(0.12, 35), feuille_claire=(0.12, 35)).items():
         bosseler(M[k], f, e)
     M["cuir"] = user_bords(bosseler(M["cuir"], 0.3, 45), (0.3, 0.16, 0.07), 0.53, 0.7)
-    M["cuir_botte"] = user_bords(bosseler(bruiter(materiau("cuir_botte", COUL["cuir"], 0.7), 0.4, 12), 0.45, 35),
-                                 (0.34, 0.2, 0.1), 0.53, 0.8)
+    M["cuir_botte"] = mat_cuir_botte()
     M["semelle"] = user_bords(M["semelle"], (0.36, 0.22, 0.11), 0.52, 0.8)
-    M["cosse"] = user_bords(bosseler(bruiter(materiau("cosse", (0.3, 0.17, 0.08), 0.7), 0.35, 30), 0.5, 60), (0.5, 0.33, 0.17), 0.5, 0.8)
-    M["liane"] = bosseler(bruiter(materiau("liane", (0.2, 0.38, 0.05), 0.45, sss=0.1), 0.25, 20), 0.2, 80)
-    M["cuir_rabat"] = user_bords(bosseler(bruiter(materiau("cuir_rabat", (0.15, 0.065, 0.028), 0.55), 0.3, 18), 0.3, 45), (0.34, 0.18, 0.08), 0.53, 0.7)
+    M["cosse"] = user_bords(bosseler(bruiter(materiau("cosse", (0.24, 0.13, 0.06), 0.7), 0.35, 30), 0.5, 60), (0.5, 0.33, 0.17), 0.5, 0.8)
+    M["liane"] = bosseler(bruiter(materiau("liane", (0.13, 0.22, 0.035), 0.45, sss=0.1), 0.25, 20), 0.2, 80)
+    M["cuir_rabat"] = user_bords(bosseler(bruiter(materiau("cuir_rabat", (0.1, 0.042, 0.017), 0.55), 0.3, 18), 0.3, 45), (0.34, 0.18, 0.08), 0.53, 0.7)
     M["cuir_sangle"] = user_bords(bosseler(bruiter(materiau("cuir_sangle", (0.14, 0.06, 0.025), 0.5), 0.3, 14), 0.3, 50), (0.32, 0.17, 0.07), 0.53, 0.6)
     M["gant_couture"] = materiau("gant_couture", (0.35, 0.2, 0.09), 0.8)
     M["ecorce"] = mat_ecorce()
+    M["bois_clair"] = user_bords(bosseler(bruiter(materiau("bois_clair", (0.3, 0.14, 0.05), 0.6), 0.35, 6, 6), 0.3, 40),
+                                 (0.55, 0.32, 0.14), 0.52, 0.8)
+    M["bois_grave"] = materiau("bois_grave", (0.14, 0.06, 0.022), 0.7)
     M["laiton"] = materiau("laiton", (0.6, 0.42, 0.18), 0.35)
     M["laiton"].node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
     M["paupiere"] = bosseler(bruiter(materiau("paupiere", tuple(c * 0.85 for c in COUL["peau"]), 0.45, sss=0.15), 0.1, 25), 0.06, 140, 0.01)
     return M
+
+
+def mat_cuir_botte():
+    """Cuir de botte vieilli : brun profond, plis et craquelures, zones éclaircies par l'usure."""
+    base = (0.065, 0.026, 0.011)
+    m = materiau("cuir_botte", base, 0.62)
+    nt = m.node_tree; N = Noeuds(nt); b = nt.nodes["Principled BSDF"]
+    tc = N.n("ShaderNodeTexCoord")
+    mp = N.n("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.0, 1.0, 4.0)
+    N.l(tc.outputs["Object"], mp.inputs["Vector"])
+    pli = N.n("ShaderNodeTexNoise", in_Scale=7.0, in_Detail=6.0, in_Roughness=0.6)
+    N.l(mp.outputs["Vector"], pli.inputs["Vector"])
+    vor = N.n("ShaderNodeTexVoronoi", in_Scale=90.0, feature="DISTANCE_TO_EDGE")
+    N.l(tc.outputs["Object"], vor.inputs["Vector"])
+    tache = N.n("ShaderNodeTexNoise", in_Scale=4.0, in_Detail=4.0)
+    col = N.mix(N.smooth(tache.outputs["Fac"], 0.4, 0.7), base, (0.2, 0.09, 0.04))
+    col = N.mix(N.math("MULTIPLY", N.smooth(pli.outputs["Fac"], 0.55, 0.75), 0.6), col, (0.3, 0.16, 0.08))
+    N.l(col, b.inputs["Base Color"])
+    h = N.math("ADD", N.math("MULTIPLY", pli.outputs["Fac"], 1.0), N.math("MULTIPLY", N.smooth(vor.outputs["Distance"], 0.0, 0.08), 0.25))
+    bp = N.n("ShaderNodeBump", in_Strength=0.55, in_Distance=0.03)
+    N.l(h, bp.inputs["Height"]); N.l(bp.outputs["Normal"], b.inputs["Normal"])
+    return user_bords(m, (0.38, 0.22, 0.11), 0.52, 0.9)
+
+
+def mat_gastre():
+    """Gastre : anneaux (tergites) plus clairs au milieu, sillons sombres, peau satinée et grenue."""
+    m = materiau("gastre", COUL["gastre"], 0.45, sss=0.05)
+    nt = m.node_tree; N = Noeuds(nt); b = nt.nodes["Principled BSDF"]
+    tc = N.n("ShaderNodeTexCoord"); sep = N.n("ShaderNodeSeparateXYZ"); N.l(tc.outputs["Object"], sep.inputs[0])
+    ph = N.math("SINE", N.math("MULTIPLY", sep.outputs[1], 3.2 * math.pi))
+    bande = N.smooth(ph, -0.85, 0.6)  # 0 dans les sillons
+    tn = N.n("ShaderNodeTexNoise", in_Scale=9.0, in_Detail=6.0)
+    clair = tuple(min(1, c * 1.9) for c in COUL["gastre"])
+    col = N.mix(bande, tuple(c * 0.45 for c in COUL["gastre"]), COUL["gastre"])
+    col = N.mix(N.math("MULTIPLY", N.smooth(sep.outputs[2], -0.1, 0.9), N.math("MULTIPLY", tn.outputs["Fac"], 0.9)), col, clair)
+    N.l(col, b.inputs["Base Color"])
+    gr = N.n("ShaderNodeTexNoise", in_Scale=160.0, in_Detail=4.0)
+    h = N.math("ADD", N.math("MULTIPLY", bande, 0.6), N.math("MULTIPLY", gr.outputs["Fac"], 0.15))
+    bp = N.n("ShaderNodeBump", in_Strength=0.5, in_Distance=0.02)
+    N.l(h, bp.inputs["Height"]); N.l(bp.outputs["Normal"], b.inputs["Normal"])
+    return m
 
 
 def mat_ecorce():
@@ -146,7 +194,7 @@ def mat_oeil():
     c = N.math("MULTIPLY", sep.outputs[1], -1.0)
     r = N.n("ShaderNodeValToRGB"); cr = r.color_ramp
     pts = [(0.0, (0.9, 0.88, 0.85)), (0.68, (0.9, 0.88, 0.85)), (0.71, (0.05, 0.015, 0.005)),
-           (0.735, (0.2, 0.065, 0.015)), (0.83, (0.45, 0.18, 0.035)), (0.89, (0.78, 0.42, 0.09)),
+           (0.735, (0.13, 0.04, 0.01)), (0.83, (0.32, 0.11, 0.022)), (0.89, (0.6, 0.26, 0.05)),
            (0.905, (0.02, 0.008, 0.004)), (1.0, (0.0, 0.0, 0.0))]
     cr.elements[0].position, cr.elements[0].color = pts[0][0], (*pts[0][1], 1)
     cr.elements[1].position, cr.elements[1].color = pts[-1][0], (*pts[-1][1], 1)
@@ -160,7 +208,7 @@ def mat_oeil():
     N.l(cv.outputs[0], st.inputs["Vector"])
     iris = N.math("MULTIPLY", N.smooth(c, 0.7, 0.72), N.math("SUBTRACT", 1.0, N.smooth(c, 0.9, 0.905)))
     fac = N.math("MULTIPLY", iris, N.math("MULTIPLY", N.math("SUBTRACT", st.outputs["Fac"], 0.5), 1.6))
-    col = N.mix(N.math("ABSOLUTE", fac), r.outputs[0], (0.85, 0.5, 0.12))
+    col = N.mix(N.math("ABSOLUTE", fac), r.outputs[0], (0.7, 0.36, 0.08))
     N.l(col, b.inputs["Base Color"])
     return m
 
@@ -176,14 +224,17 @@ def mat_tete():
     raie = N.math("MULTIPLY", N.math("SUBTRACT", 1.0, N.smooth(ax, 0.05, 0.11)), N.smooth(z, 0.12, 0.35))
     cote = N.math("ABSOLUTE", N.math("SUBTRACT", ax, N.math("ADD", 0.30, N.math("MULTIPLY", z, -0.1))))
     cotes = N.math("MULTIPLY", N.math("SUBTRACT", 1.0, N.smooth(cote, 0.03, 0.07)), N.smooth(z, 0.32, 0.5))
-    fonce = N.math("MINIMUM", N.math("MAXIMUM", N.math("MAXIMUM", calotte, raie), cotes), 1.0)
+    tp = N.math("ABSOLUTE", N.math("SUBTRACT", ax, N.math("ADD", 0.8, N.math("MULTIPLY", z, 0.12))))
+    tempe = N.math("MULTIPLY", N.math("SUBTRACT", 1.0, N.smooth(tp, 0.035, 0.09)), N.smooth(z, -0.6, -0.35))
+    tempe = N.math("MULTIPLY", tempe, N.smooth(N.math("MULTIPLY", y, -1.0), -0.4, 0.0))
+    fonce = N.math("MINIMUM", N.math("MAXIMUM", N.math("MAXIMUM", calotte, raie), N.math("MAXIMUM", cotes, N.math("MULTIPLY", tempe, 0.85))), 1.0)
     # joues : distance au centre de la joue (symétrique)
     v = N.n("ShaderNodeCombineXYZ"); N.l(ax, v.inputs[0]); N.l(y, v.inputs[1]); N.l(z, v.inputs[2])
     d = N.n("ShaderNodeVectorMath", operation="DISTANCE"); N.l(v.outputs[0], d.inputs[0])
     d.inputs[1].default_value = (0.52, -0.72, -0.3)
     joue = N.math("SUBTRACT", 1.0, N.smooth(d.outputs["Value"], 0.08, 0.42))
     vor = N.n("ShaderNodeTexVoronoi", in_Scale=38.0, in_Randomness=0.9); N.l(tc.outputs["Object"], vor.inputs["Vector"])
-    taches = N.math("LESS_THAN", vor.outputs["Distance"], 0.2)
+    taches = N.math("LESS_THAN", vor.outputs["Distance"], 0.26)
     zone_r = N.math("SUBTRACT", 1.0, N.smooth(d.outputs["Value"], 0.1, 0.38))
     taches = N.math("MULTIPLY", taches, zone_r)
     tn = N.n("ShaderNodeTexNoise", in_Scale=20.0)
@@ -359,25 +410,39 @@ class Perso:
         coupe.hide_render = True; coupe.display_type = "WIRE"
         self.att(coupe, "tete")
         self.coupe = coupe
+        # dents et langue posées DANS la cavité : on mesure la peau par lancer de rayons (avant la découpe)
+        t = self.objet_tete
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        Mi = t.matrix_world.inverted(); ax = R @ Vector((0, 1, 0))
+        def peau(x, z):
+            o = p + R @ Vector((x, -0.5, z))
+            ok, loc, nor, idx = t.ray_cast(Mi @ o, (Mi.to_3x3() @ ax).normalized(), depsgraph=dg)
+            return t.matrix_world @ loc if ok else p + R @ Vector((x, 0, z))
+        w, haut, o, sr = self.FORMES_BOUCHE["joie"]
+        verts, faces = [], []
+        n_ = 28
+        for i in range(n_ + 1):
+            tt = -0.97 + 1.94 * i / n_
+            x = w * tt * 0.97
+            zl = sr * tt * tt + haut * (1 - tt * tt) ** 0.6  # bord de la lèvre supérieure
+            hd = 0.027 * (1 - tt * tt) ** 0.35  # hauteur visible des dents
+            col = []
+            for z, prof in ((zl + 0.03, 0.03), (zl - hd * 0.6, 0.022), (zl - hd, 0.024), (zl - hd - 0.006, 0.034)):
+                col.append(tuple(peau(x, z) + ax * prof))
+            verts += col
+        for i in range(n_):
+            for j in range(3):
+                faces.append((i * 4 + j, (i + 1) * 4 + j, (i + 1) * 4 + j + 1, i * 4 + j + 1))
+        dents = objet_maillage("dents", verts, faces, M["dent"])
+        so = dents.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.01; so.offset = 1
+        sd = dents.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 2
+        # langue : posée au fond de la mâchoire, bombée, avec un sillon central
+        cl = peau(0.01, -o * 0.62) + ax * 0.1
+        lang = sphere("langue", cl, (w * 0.6, 0.075, 0.032), M["langue"], rot=R,
+                      deform=lambda n: 1 - 0.12 * math.exp(-(n.x / 0.15) ** 2) * max(0, n.z))
+        self.att([dents, lang], "tete")
         bo = self.objet_tete.modifiers.new("bouche", "BOOLEAN")
         bo.object = coupe; bo.operation = "DIFFERENCE"; bo.solver = "EXACT"; bo.material_mode = "TRANSFER"
-        # dents du haut (courbées comme le visage) et langue
-        w, haut, o, s = self.FORMES_BOUCHE["joie"]
-        verts, faces = [], []
-        n_ = 20
-        for i in range(n_ + 1):
-            t = -0.92 + 1.84 * i / n_
-            zt = s * t * t + haut * (1 - t * t) ** 0.6
-            yy = 0.012 + 0.035 * t * t
-            verts += [(w * t, yy, zt + 0.02), (w * t * 0.97, yy, zt - 0.035)]
-        faces = [(2 * i, 2 * i + 2, 2 * i + 3, 2 * i + 1) for i in range(n_)]
-        dents = objet_maillage("dents", verts, faces, M["dent"])
-        so = dents.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.012
-        placer(dents, p, R)
-        lang = sphere("langue", (0, 0.06, -o * 0.75), (w * 0.55, 0.07, 0.03), M["langue"])
-        lang.location = p + R @ Vector((0.01, 0.1, -o * 0.62))
-        lang.rotation_mode = "QUATERNION"; lang.rotation_quaternion = R.to_quaternion()
-        self.att([dents, lang], "tete")
 
     # ------------------------------------------------------------ antennes
     def antennes(self):
@@ -391,17 +456,17 @@ class Perso:
             # scape : tube courbe et épais
             mid = base.lerp(coude, 0.5) + Vector((-0.03 * s, 0.03, 0.0))
             self.att(tube("scape", [base, mid, coude + Vector((-0.01 * s, 0, -0.02)), coude],
-                          [0.028, 0.027, 0.025, 0.025], M["peau"]), "antenne1." + cote)
+                          [0.03, 0.029, 0.027, 0.027], M["membre"]), "antenne1." + cote)
             d = bout - coude
             # funicule : courbe vers l'extérieur puis le bas, avec des anneaux
             f1 = coude + d * 0.25 + Vector((0, 0, 0.05)); f2 = coude + d * 0.55 + Vector((0, 0, 0.02))
             fin = coude + d * 0.62
-            self.att(tube("funicule", [coude, f1, f2, fin], [0.025, 0.023, 0.023, 0.024], M["peau"]), "antenne2." + cote)
+            self.att(tube("funicule", [coude, f1, f2, fin], [0.027, 0.025, 0.025, 0.026], M["membre"]), "antenne2." + cote)
             for t in (0.12, 0.22, 0.32, 0.42, 0.52):
                 q = coude + d * t + Vector((0, 0, 0.05 * math.sin(math.pi * t / 0.62)))
                 tg = (d + Vector((0, 0, 0.1 * math.cos(math.pi * t / 0.62)))).normalized()
-                self.att(segment("anneau", q - tg * 0.006, q + tg * 0.006, 0.027, 0.027, M["peau"]), "antenne2." + cote)
-            self.att(segment("massue", fin, bout + d.normalized() * 0.06, 0.026, 0.024, M["peau"], renfle=0.6),
+                self.att(segment("anneau", q - tg * 0.006, q + tg * 0.006, 0.029, 0.029, M["membre"]), "antenne2." + cote)
+            self.att(segment("massue", fin, bout + d.normalized() * 0.06, 0.03, 0.026, M["membre"], renfle=0.7),
                      "antenne2." + cote)
 
     # ------------------------------------------------------------ chapeau
@@ -409,7 +474,7 @@ class Perso:
         M = self.M
         c = TC + Vector((0, 0.01, TR.z * 0.88))
         self.os_("chapeau", c, c + Vector((0, 0, 0.2)), "tete")
-        cal = sphere("calotte", c, (TR.x * 1.0, TR.y * 1.03, 0.33), M["feuille"],
+        cal = sphere("calotte", c, (TR.x * 1.0, TR.y * 1.03, 0.29), M["feuille"],
                      deform=lambda n: 1.0 if n.z > -0.2 else 0.98)
         self.att(cal, "chapeau")
         # bord : grande feuille ronde dentelée, légèrement ondulée
@@ -421,8 +486,11 @@ class Perso:
                 th = 2 * math.pi * i / na
                 dent = 1 + 0.045 * (1 - abs(math.cos(th * 11)))
                 R = rr * dent if j == nr else rr
-                x = 0.6 * R * math.cos(th); y = 0.56 * R * math.sin(th)
-                z = -0.06 * rr ** 2 + 0.045 * math.sin(4 * th + 0.5) * rr ** 2 + 0.16 * math.cos(th) * rr ** 2 - 0.06 * max(0, -math.sin(th)) * rr ** 2
+                cth = math.cos(th)
+                x = (0.6 + 0.08 * max(0, -cth)) * R * cth; y = 0.56 * R * math.sin(th)
+                z = ((-0.06 + 0.045 * math.sin(4 * th + 0.5) + 0.16 * max(0, cth)
+                      + 0.03 * max(0, -math.sin(th))) * rr ** 2
+                     - 0.45 * max(0, math.cos(th - 2.85)) ** 6 * rr ** 2.5)  # côté droit (vers l'arrière) : le bord retombe comme un rabat
                 verts.append((x, y, z)); uv.append((0.5 + x / 1.2, 0.5 + y / 1.1))
         for j in range(nr):
             for i in range(na):
@@ -433,7 +501,7 @@ class Perso:
         bord.location = c + Vector((0, -0.02, -0.02))
         self.att(bord, "chapeau")
         # la calotte est faite de grandes feuilles cousues, plaquées sur le dôme
-        sommet = c + Vector((0, 0, 0.33))
+        sommet = c + Vector((0, 0, 0.29))
         for k in range(7):
             a = 2 * math.pi * k / 7 + 0.2
             out = Vector((math.cos(a), math.sin(a), 0))
@@ -462,20 +530,39 @@ class Perso:
             a = 2 * math.pi * k / 5 + 0.3
             for j in range(4):
                 el = math.radians(15 + 17 * j)
-                q = c + Vector((TR.x * 1.01 * math.cos(a) * math.cos(el), TR.y * 1.04 * math.sin(a) * math.cos(el), 0.335 * math.sin(el)))
+                q = c + Vector((TR.x * 1.01 * math.cos(a) * math.cos(el), TR.y * 1.04 * math.sin(a) * math.cos(el), 0.295 * math.sin(el)))
                 t1 = Vector((-math.sin(a), math.cos(a), 0)) * 0.018; t2 = Vector((0, 0, 0.018))
                 for sg in (1, -1):
                     self.att(tube("x_cal", [q - t1 - t2 * sg, q + t1 + t2 * sg], [0.005] * 2, M["ficelle"]), "chapeau")
-        # décor côté droit du personnage (-X), devant : feuilles, gland, baies
-        base = c + Vector((-0.36, -0.3, -0.02))
-        for k, (dx, dz, ang) in enumerate(((0.0, 0.0, 120), (0.03, 0.03, 160), (-0.02, 0.0, 85))):
-            fe = feuille("deco_chap", M["feuille_claire"] if k != 1 else M["feuille"], 0.44, 0.15, courbure=0.3, dents=6)
-            fe.rotation_euler = (math.radians(-55), math.radians(10), math.radians(ang))
-            fe.location = base + Vector((dx, 0, dz))
+        # décor côté droit du personnage (-X), sur le bord : grandes feuilles, pomme de pin, baies
+        base = c + Vector((-0.43, -0.06, -0.06))
+        for k, (dx, dy, dz, ax_, lg) in enumerate((((0.0, 0.04, 0.05, (-0.45, 0.15, 1.0), 0.32)),
+                                                  ((-0.05, 0.02, 0.0, (-1.0, 0.05, 0.35), 0.3)),
+                                                  ((-0.03, -0.05, -0.04, (-0.85, -0.45, -0.1), 0.26)))):
+            fe = feuille("deco_chap", M["feuille_claire"] if k != 1 else M["feuille"], lg, 0.16, courbure=0.3, dents=6)
+            placer(fe, base + Vector((dx, dy, dz)), cadre(Vector(ax_), Vector((0.2, -1, 0.1))))
             self.att(fe, "chapeau")
-        self.gland(base + Vector((0.08, -0.07, 0.08)), 0.085, (math.radians(-25), math.radians(10), 0), "chapeau")
-        for dx, dy, dz in ((-0.06, -0.12, -0.02), (0.0, -0.16, -0.05)):
-            self.att(sphere("baie", base + Vector((dx, dy, dz)), (0.048,) * 3, self.M["baie"], seg=24, anneaux=12), "chapeau")
+        self.pomme_de_pin(base + Vector((0.07, -0.12, 0.13)), 0.09, Euler((math.radians(-60), math.radians(-25), 0)).to_matrix(), "chapeau")
+        for dx, dy, dz in ((-0.05, -0.1, -0.06), (0.02, -0.14, -0.09), (-0.08, -0.04, -0.1)):
+            self.att(sphere("baie", base + Vector((dx, dy, dz)), (0.042,) * 3, self.M["baie"], seg=24, anneaux=12), "chapeau")
+
+    def pomme_de_pin(self, loc, t, R, os_nom):
+        """Pomme de pin : écailles en spirale (phyllotaxie) autour d'un noyau ovoïde."""
+        M = self.M; loc = Vector(loc); objs = []
+        objs.append(sphere("pin_noyau", loc, (0.62 * t, 0.62 * t, 0.95 * t), M["cupule"], rot=R))
+        n = 70; or_ = math.radians(137.5)
+        for i in range(n):
+            u = i / (n - 1); z = (u * 2 - 1) * 0.9
+            r = math.sqrt(max(0.0, 1 - z * z)) * 0.68 + 0.05
+            a = i * or_
+            out = Vector((math.cos(a), math.sin(a), 0.0))
+            q = Vector((r * t * out.x, r * t * out.y, z * t * 1.0))
+            d = (out + Vector((0, 0, -0.55))).normalized()
+            Rs = R @ cadre(d, Vector((0, 0, 1)) - out * 0.3)
+            e = 0.24 * t * (0.6 + 0.4 * math.sin(math.pi * u))
+            objs.append(sphere("ecaille", loc + R @ q, (e, e * 1.05, e * 0.42), M["cupule"], rot=Rs, seg=16, anneaux=8))
+        self.att(objs, os_nom)
+        return objs
 
     def gland(self, loc, t, rot, os_nom, tige=True):
         M = self.M; R = Euler(rot).to_matrix()
@@ -500,11 +587,11 @@ class Perso:
         self.os_("gastre", (0, 0.1, 1.1), (0, 0.6, 0.86), "bassin")
         self.att(sphere("taille", (0, 0.01, 1.25), (0.12, 0.1, 0.09), M["peau"]), "bassin")
         self.att(sphere("hanches", (0, 0.02, 1.12), (0.15, 0.13, 0.12), M["peau"]), "bassin")
-        self.att(sphere("petiole", (0, 0.14, 1.1), (0.07, 0.07, 0.08), M["peau"]), "gastre")
+        self.att(sphere("petiole", (0, 0.14, 1.1), (0.07, 0.07, 0.08), M["gastre"]), "gastre")
 
         def deform_gastre(n):  # anneaux du gastre
             return 1 - 0.06 * (0.5 + 0.5 * math.cos(n.y * math.pi * 3.2)) ** 6
-        self.att(sphere("gastre", (0, 0.4, 0.98), (0.3, 0.4, 0.28), M["peau"],
+        self.att(sphere("gastre", (0, 0.4, 0.98), (0.3, 0.4, 0.28), M["gastre"],
                         rot=(math.radians(28), 0, 0), deform=deform_gastre), "gastre")
         self.att(sphere("thorax", (0, 0.02, 1.45), (0.165, 0.13, 0.21), M["peau"]), "colonne")
         tun = sphere("tunique", (0, 0.01, 1.45), (0.182, 0.148, 0.212), M["lin"],
@@ -529,12 +616,12 @@ class Perso:
             placer(fe, loc, cadre(out * 0.35 + Vector((0, 0, -1)), out))
             self.att(fe, "bassin")
         # col de feuilles (châle) + revers
-        for i in range(5):  # grand châle : quelques larges feuilles sur les épaules et le dos
+        for i in (0, 1, 3, 4):  # grand châle : larges feuilles sur les épaules et le dos (devant dégagé pour la broche)
             a = math.radians(-120 + i * 60)
             out = Vector((math.sin(a), -math.cos(a), 0))
             loc = Vector((0.13 * out.x, 0.01 + 0.11 * out.y, 1.71))
-            fe = feuille("col", M["feuille_claire"] if i % 2 else M["feuille"], 0.34, 0.17, courbure=0.35, dents=6)
-            placer(fe, loc, cadre(out + Vector((0, 0, -0.55)), out + Vector((0, 0, 1.2))))
+            fe = feuille("col", M["feuille_claire"] if i % 2 else M["feuille"], 0.4, 0.2, courbure=0.4, dents=6)
+            placer(fe, loc, cadre(out + Vector((0, 0, -0.35)), out + Vector((0, 0, 1.5))))
             self.att(fe, "colonne")
         for s in (1, -1):  # revers en V sur la poitrine
             fe = feuille("revers", M["feuille"], 0.3, 0.085, courbure=0.3, dents=6)
@@ -544,14 +631,18 @@ class Perso:
             placer(fe, Vector((0.13 * s, -0.11, 1.55)), cadre(Vector((0.05 * s, -0.05, -1)), Vector((0.5 * s, -1, 0))))
             self.att(fe, "colonne")
         # broche en bois avec feuille gravée
-        bro = segment("broche", (0, -0.2, 1.6), (0, -0.27, 1.605), 0.068, 0.064, M["bois"])
+        prof = [(0.0, 0.0), (0.068, 0.0), (0.078, 0.008), (0.08, 0.02), (0.075, 0.03), (0.066, 0.031),
+                (0.06, 0.024), (0.03, 0.022), (0.0, 0.022)]
+        bro = tour("broche", prof, M["bois_clair"], n=64)
+        sd = bro.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 2
+        bro.location = (0, -0.235, 1.6); bro.rotation_euler = (math.radians(90), 0, 0)
         self.att(bro, "colonne")
-        fe = feuille("broche_f", M["cupule"], 0.08, 0.028, courbure=0.0, dents=4)
-        placer(fe, Vector((-0.03, -0.34, 1.58)), cadre(Vector((1, 0, 1)), Vector((0, -1, 0))))
+        fe = feuille("broche_f", M["bois_grave"], 0.09, 0.03, courbure=0.0, dents=4)
+        placer(fe, Vector((-0.032, -0.261, 1.568)), cadre(Vector((1, 0, 1)), Vector((0, -1, 0))))
         self.att(fe, "colonne")
         # cape : grande feuille derrière l'épaule gauche, plus une petite à droite
         self.os_("cape", (0.1, 0.12, 1.62), (0.45, 0.2, 1.05), "colonne")
-        fe = feuille("cape", M["feuille"], 1.15, 0.42, courbure=0.18, dents=10, plie=0.15)
+        fe = feuille("cape", M["feuille_claire"], 1.1, 0.42, courbure=0.32, dents=10, plie=0.15)
         placer(fe, Vector((0.1, 0.13, 1.64)), cadre(Vector((0.55, 0.08, -0.83)), Vector((0.25, -1, 0.1))))
         self.att(fe, "cape")
         fe = feuille("cape2", M["feuille"], 0.7, 0.25, courbure=0.2, dents=9, plie=0.1)
@@ -562,7 +653,7 @@ class Perso:
     def sacoche(self):
         """Sacoche : objet indépendant avec son os, suspendue par la bandoulière à deux anneaux."""
         M = self.M
-        rx, ry, rz = 0.24, 0.1, 0.19
+        rx, ry, rz = 0.25, 0.11, 0.22
         def dsac(n):  # boîte arrondie (super-ellipsoïde), un peu plus large en bas, aplatie devant/derrière
             k = (abs(n.x) ** 4 + abs(n.y) ** 4 + abs(n.z) ** 4) ** -0.25
             return k * (1 + 0.08 * max(0, -n.z)) * (1 - 0.25 * abs(n.y) ** 3)
@@ -684,10 +775,10 @@ class Perso:
             self.os_("bras." + cote, ep, co, "epaule." + cote, True)
             self.os_("avantbras." + cote, co, po, "bras." + cote, True)
             self.os_("main." + cote, po, bout, "avantbras." + cote, True, z=Vector((-s, 0, 0)))
-            self.att(sphere("epaule", ep, (0.055,) * 3, M["peau"], seg=32, anneaux=16), "epaule." + cote)
-            self.att(segment("bras", ep, co, 0.044, 0.038, M["peau"], renfle=0.06), "bras." + cote)
-            self.att(sphere("coude", co, (0.043,) * 3, M["peau"], seg=32, anneaux=16), "bras." + cote)
-            self.att(segment("avbras", co, po, 0.038, 0.034, M["peau"], renfle=0.06), "avantbras." + cote)
+            self.att(sphere("epaule", ep, (0.058,) * 3, M["membre"], seg=32, anneaux=16), "epaule." + cote)
+            self.att(segment("bras", ep, co, 0.05, 0.042, M["membre"], renfle=0.06), "bras." + cote)
+            self.att(sphere("coude", co, (0.047,) * 3, M["membre"], seg=32, anneaux=16), "bras." + cote)
+            self.att(segment("avbras", co, po, 0.044, 0.036, M["membre"], renfle=0.06), "avantbras." + cote)
             d = (po - co).normalized()
             man = segment("manchette", po - d * 0.08, po + d * 0.005, 0.05, 0.056, M["manchette"])
             self.att(man, "avantbras." + cote)
@@ -707,7 +798,7 @@ class Perso:
         def boite(v):  # paume : boîte arrondie, plus fine côté doigts
             q = (abs(v.x) ** 3 + abs(v.y) ** 3 + abs(v.z) ** 3) ** (-1 / 3)
             return q * (1 - 0.15 * max(0, v.z))
-        self.att(sphere("paume", poignet + d * 0.058 * k, (0.052 * k, 0.026 * k, 0.058 * k), M["gant"], rot=R,
+        self.att(sphere("paume", poignet + d * 0.058 * k, (0.047 * k, 0.023 * k, 0.054 * k), M["gant"], rot=R,
                         deform=boite), "main." + cote)
         avant = Vector((0, -1, 0)); avant = (avant - d * avant.dot(d)).normalized()
         for i, o in enumerate((-0.04, 0.0, 0.04)):
@@ -716,7 +807,7 @@ class Perso:
             nom = f"doigt{i}"
             self.os_(f"{nom}_1.{cote}", base, base + d * l1, "main." + cote, False, z=n)
             self.os_(f"{nom}_2.{cote}", base + d * l1, base + d * (l1 + l2), f"{nom}_1.{cote}", True, z=n)
-            r = (0.0185 - 0.0015 * abs(i - 1)) * k
+            r = (0.0205 - 0.0015 * abs(i - 1)) * k
             self.att(sphere("jointure", base, (r * 1.08,) * 3, M["gant"], seg=24, anneaux=12), f"{nom}_1.{cote}")
             self.att(segment("phal1", base, base + d * l1, r, r * 0.92, M["gant"], renfle=0.06), f"{nom}_1.{cote}")
             self.att(sphere("articulation", base + d * l1, (r * 0.98,) * 3, M["gant"], seg=24, anneaux=12), f"{nom}_2.{cote}")
@@ -737,9 +828,9 @@ class Perso:
             self.os_("cuisse." + cote, h, g, "bassin")
             self.os_("tibia." + cote, g, ch, "cuisse." + cote, True)
             self.os_("pied." + cote, ch, ch + Vector((0, -0.3, -0.22)), "tibia." + cote, True)
-            self.att(segment("cuisse", h, g, 0.062, 0.05, M["peau"], renfle=0.08), "cuisse." + cote)
-            self.att(sphere("genou", g, (0.056,) * 3, M["peau"], seg=32, anneaux=16), "cuisse." + cote)
-            self.att(segment("tibia", g, ch, 0.049, 0.044, M["peau"], renfle=0.05), "tibia." + cote)
+            self.att(segment("cuisse", h, g, 0.085, 0.056, M["membre"], renfle=0.12), "cuisse." + cote)
+            self.att(sphere("genou", g, (0.062,) * 3, M["membre"], seg=32, anneaux=16), "cuisse." + cote)
+            self.att(segment("tibia", g, ch, 0.06, 0.045, M["membre"], renfle=0.1), "tibia." + cote)
             self.botte(s, cote, Vector((0.31 * s, 0, 0)))
 
     def botte(self, s, cote, b):
@@ -747,7 +838,7 @@ class Perso:
         cb = M["cuir_botte"]
         # tige + bout fusionnés en une seule forme organique (remaillage voxel puis lissage)
         tige = segment("tige", b + Vector((0, 0.03, 0.14)), b + Vector((0, 0.02, 0.42)), 0.15, 0.13, cb, renfle=0.05)
-        bout = sphere("bout", b + Vector((0, -0.19, 0.11)), (0.175, 0.3, 0.13), cb,
+        bout = sphere("bout", b + Vector((0, -0.165, 0.115)), (0.185, 0.27, 0.135), cb,
                       deform=lambda n: 1 + 0.1 * max(0, -n.y) * max(0, n.z) - 0.06 * max(0, -n.z))
         plis = []
         for z in (0.25, 0.32):  # plis du cuir sur la cheville
@@ -766,16 +857,14 @@ class Perso:
         sm = tige.modifiers.new("lisse", "SMOOTH"); sm.factor = 0.8; sm.iterations = 8
         bpy.ops.object.shade_smooth()
         tige.name = "botte"; self.att(tige, P)
-        self.att(sphere("semelle", b + Vector((0, -0.12, 0.045)), (0.19, 0.39, 0.055), M["semelle"],
-                        deform=lambda n: 1 + 0.25 * max(0, -n.z) ** 0.5 * 0), P)
-        for k in range(6):  # crampons
-            y = -0.4 + 0.11 * k
-            self.att(segment("cran", b + Vector((-0.15, y, 0.012)), b + Vector((0.15, y, 0.012)), 0.02, 0.02, M["semelle"]), P)
+        self.att(self.semelle(b), P)
         # revers : bourrelet de chaussette verte + rebord de cuir
-        bpy.ops.mesh.primitive_torus_add(location=b + Vector((0, 0.02, 0.48)), major_radius=0.105, minor_radius=0.035)
+        bpy.ops.mesh.primitive_torus_add(location=b + Vector((0, 0.02, 0.47)), major_radius=0.1, minor_radius=0.032)
         o = bpy.context.object; o.data.materials.append(M["chaussette"]); bpy.ops.object.shade_smooth(); self.att(o, P)
-        pts = [b + Vector((0.135 * math.cos(a), 0.02 + 0.135 * math.sin(a), 0.43)) for a in (2 * math.pi * k / 24 for k in range(25))]
-        self.att(tube("rebord", pts, [0.026] * 25, cb, bouts=False), P)
+        # col rembourré en cuir, un peu ondulé, rabattu sur l'extérieur
+        pts = [b + Vector((0.14 * math.cos(a), 0.02 + 0.14 * math.sin(a), 0.43 + 0.012 * math.sin(3 * a)))
+               for a in (2 * math.pi * k / 32 for k in range(33))]
+        self.att(tube("rebord", pts, [0.03] * 33, cb, bouts=False), P)
         # lacets croisés + œillets + nœud
         f = -0.105
         for k in range(4):
@@ -795,6 +884,42 @@ class Perso:
             fe = feuille("deco_botte", M["feuille_claire"], 0.13, 0.05, courbure=0.1, dents=5)
             placer(fe, b + Vector((0.12, -0.1, 0.18)), cadre(Vector((0.1, -0.5, 0.85)), Vector((1, -0.3, 0))))
             self.att(fe, P)
+
+    def semelle(self, b):
+        """Semelle épaisse : dalle arrondie, crampons sur la tranche, trépointe cousue au-dessus."""
+        M = self.M
+        cy, L = -0.11, 0.355
+        def contour(th):
+            c, sn = math.cos(th), math.sin(th)
+            w = 0.19 if sn < 0 else 0.165  # plus large à l'avant (-Y)
+            k = (abs(c) ** 2.6 + abs(sn) ** 2.6) ** (-1 / 2.6)
+            return Vector((w * c * k, cy + L * sn * k, 0))
+        na = 160
+        prof = [(-0.012, 0.0), (-0.004, 0.004), (0.0, 0.012), (0.0, 0.03), (0.0, 0.05), (-0.002, 0.075),
+                (-0.006, 0.088), (-0.014, 0.095)]
+        verts, faces = [], []
+        centre = Vector((0, cy, 0))
+        for iz, (ins, z) in enumerate(prof):
+            for i in range(na):
+                th = 2 * math.pi * i / na
+                q = contour(th); rad = (q - centre); rad.z = 0
+                lug = 0.0
+                if 0 < iz < 6:  # crampons : côtes verticales sur la tranche
+                    lug = 0.011 * max(0.0, math.sin(th * 44)) ** 0.4 * (1 if z < 0.06 else 0.4)
+                q = q + rad.normalized() * (ins + lug)
+                verts.append(tuple(b + q + Vector((0, 0, z))))
+        for iz in range(len(prof) - 1):
+            for i in range(na):
+                a_, b_ = iz * na + i, iz * na + (i + 1) % na
+                faces.append((a_, b_, b_ + na, a_ + na))
+        faces.append(tuple(range(na))[::-1]); faces.append(tuple(range((len(prof) - 1) * na, len(prof) * na)))
+        so = objet_maillage("semelle", verts, faces, M["semelle"])
+        bv = so.modifiers.new("sub", "SUBSURF"); bv.levels = bv.render_levels = 1
+        objs = [so]
+        pts = [b + contour(2 * math.pi * i / 64) * 0.985 + Vector((0, 0, 0.098)) + Vector((0, cy * 0.015, 0)) for i in range(65)]
+        objs += tube("trepointe", pts, [0.012] * 65, M["cuir_botte"], bouts=False)
+        pts = [b + contour(2 * math.pi * i / 96) * 1.0 + Vector((0, cy * 0.0, 0.102)) for i in range(97)]
+        return objs
 
     # ------------------------------------------------------------ squelette
     def squelette(self):
@@ -873,7 +998,7 @@ def orienter_main(rig, cote, poignet, d1, n1):
 
 EXPRESSIONS = {
     # bouche, paupière (deg, + = plus ouvert), sourcils (montée, rotation), regard (x, z)
-    "joie": dict(bouche="joie", paupiere=48, inf=-50, sourcil=(0.012, 0), regard=(0.3, 0.14)),
+    "joie": dict(bouche="joie", paupiere=66, inf=-55, sourcil=(0.012, 0), regard=(0.3, 0.14)),
     "neutre": dict(bouche="neutre", paupiere=60, sourcil=(0.0, 0), regard=(0, 0)),
     "sourire": dict(bouche="sourire", inf=-48, paupiere=50, sourcil=(0.008, 0), regard=(0, 0)),
     "surprise": dict(bouche="o", inf=-70, paupiere=85, sourcil=(0.03, 0), regard=(0, 0.1)),
@@ -911,21 +1036,45 @@ def expression(rig, nom, coupe=None):
         rot_monde(rig, "oeil." + cote, f0.rotation_difference(f1).to_matrix())
 
 
+def poser_a_plat(rig, nom, lacet):
+    """Oriente un pied pour que la semelle soit à plat, pointe tournée de 'lacet' degrés (monde)."""
+    pb = rig.pose.bones[nom]
+    bpy.context.view_layer.update()
+    tete = pb.matrix.translation.copy()
+    R = Matrix.Rotation(math.radians(lacet), 3, "Z") @ pb.bone.matrix_local.to_3x3()
+    pb.matrix = Matrix.Translation(tete) @ R.to_4x4()
+    bpy.context.view_layer.update()
+
+
+def poser_au_sol(rig):
+    """Descend tout le personnage pour que la semelle la plus basse touche le sol."""
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    zmin = min((o.matrix_world @ v.co).z for o in bpy.data.objects if o.name.startswith("semelle")
+               for v in o.evaluated_get(dg).data.vertices)
+    rig.pose.bones["racine"].location = rig.pose.bones["racine"].location + Vector((0, 0, 0))
+    rig.location.z -= zmin
+    bpy.context.view_layer.update()
+
+
 def pose_reference(rig):
     """La pose de l'image de référence : bâton à droite, main en visière, regard au loin."""
-    rot_monde(rig, "racine", E(0, 0, 30))
-    rot_monde(rig, "cou", E(-3, 3, -6))
-    rot_monde(rig, "tete", E(-9, 11, -4))
+    rot_monde(rig, "racine", E(0, 0, 28))
+    rot_monde(rig, "cou", E(-3, 3, -4))
+    rot_monde(rig, "tete", E(-9, 11, 0))
     rot_monde(rig, "colonne", E(0, -2, -4))
     for cote, s in (("L", 1), ("R", -1)):
-        rot_monde(rig, "cuisse." + cote, E(0, -14 * s if s > 0 else 10, 0))
+        rot_monde(rig, "cuisse." + cote, E(0, -19 * s if s > 0 else 15, 0))
         rot_monde(rig, "tibia." + cote, E(0, 5 * s if s > 0 else 0, 0))
-        rot_monde(rig, "pied." + cote, E(0, 9 * s if s > 0 else -10, -28 if s > 0 else 12))
+        rot_monde(rig, "pied." + cote, E(0, 14 * s if s > 0 else -15, -28 if s > 0 else 12))
         rot_monde(rig, "antenne1." + cote, E(0, -6 * s + 4, 0))
         rot_monde(rig, "antenne2." + cote, E(0, 0, 0))
-    rot_monde(rig, "cape", E(-8, -28, 10))
+    bpy.context.view_layer.update()
+    for cote, lacet in (("L", 30), ("R", -5)):
+        poser_a_plat(rig, "pied." + cote, lacet)
+    rot_monde(rig, "cape", E(-6, -26, -18))
+    rot_monde(rig, "chapeau", E(0, -5, 0))  # chapeau légèrement incliné vers le côté droit du perso
     # main gauche en visière au-dessus des yeux, paume vers le bas
-    orienter_main(rig, "L", (0.43, -0.23, 2.17), (-0.75, -0.4, 0.12), (0.05, 0.2, -1))
+    orienter_main(rig, "L", (0.43, -0.26, 2.13), (-0.75, -0.4, 0.12), (0.05, 0.2, -1))
     courber_doigts(rig, "L", 8, 10)
     # main droite serre le bâton, dos de la main vers nous
     orienter_main(rig, "R", (-0.64, -0.12, 1.36), (-1, -0.3, 0.05), (0.25, 1, 0))
@@ -943,10 +1092,13 @@ def baton(p, rig):
     centre = Mw.translation + d * 0.128 + n * 0.062
     bas = Vector((centre.x + 0.09, centre.y, 0.0)); haut = Vector((centre.x - 0.05, centre.y, 1.95))
     pts, rs = [], []
+    th_main = centre.z / 1.95
     import random; rnd = random.Random(7)
     for k in range(14):
         t = k / 13
-        q = bas.lerp(haut, t) + Vector((rnd.uniform(-0.012, 0.012), rnd.uniform(-0.012, 0.012), 0))
+        env = min(1.0, abs(t - th_main) / 0.15)  # pas de courbe sous la main (la prise reste juste)
+        q = bas.lerp(haut, t) + Vector((rnd.uniform(-0.012, 0.012) + 0.035 * math.sin(t * 9.0 + 0.5) * math.sin(math.pi * t) * env,
+                                        rnd.uniform(-0.012, 0.012) + 0.02 * math.sin(t * 7.0) * env, 0))
         pts.append(q); rs.append(0.04 - 0.008 * t + rnd.uniform(-0.004, 0.006))
     ch = catmull(pts, 8)
     nv = 32; verts, faces = [], []
@@ -974,8 +1126,9 @@ def baton(p, rig):
     liane = []
     for i in range(80):
         t = 0.12 + 0.75 * i / 79; a = t * 7 * math.pi
-        liane.append(bas.lerp(haut, t) + Vector((0.062 * math.cos(a), 0.062 * math.sin(a), 0)) * (1.25 - 0.4 * t))
-    objs += tube("liane", liane, [0.018 - 0.006 * i / 79 for i in range(80)], M["liane"])
+        ax_ = ch[min(len(ch) - 1, round(t * (len(ch) - 1)))]
+        liane.append(ax_ + Vector((0.062 * math.cos(a), 0.062 * math.sin(a), 0)) * (1.25 - 0.4 * t))
+    objs += tube("liane", liane, [0.022 - 0.007 * i / 79 for i in range(80)], M["liane"])
     for k in range(7):
         i = 6 + k * 11
         fe = feuille("f_liane", M["feuille_claire"], 0.13, 0.055, courbure=0.25, dents=4)
@@ -988,13 +1141,14 @@ def baton(p, rig):
                                              (0.114, 0.135), (0.095, 0.142), (0.0, 0.143))]
     co = tour("cosse", prof, M["cosse"])
     sd = co.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 2
-    co.location = haut + Vector((0, 0, 0.0)); objs.append(co)
+    inc = Euler((math.radians(32), math.radians(-14), 0)).to_matrix()  # cosse penchée vers la caméra
+    co.location = haut; co.rotation_euler = inc.to_euler(); objs.append(co)
     for k in range(10):  # alvéoles avec graines
         a = 2 * math.pi * (k - 1) / 9 if k else 0
         r = 0.068 if k else 0.0
-        q = haut + Vector((1.15 * r * math.cos(a), 1.15 * r * math.sin(a), 0.164))
+        q = haut + inc @ Vector((1.15 * r * math.cos(a), 1.15 * r * math.sin(a), 0.164))
         objs.append(sphere("trou", q, (0.024, 0.024, 0.02), M["noir"], seg=16, anneaux=8))
-        objs.append(sphere("graine", q + Vector((0, 0, -0.008)), (0.016,) * 3, M["gland"], seg=16, anneaux=8))
+        objs.append(sphere("graine", q + inc @ Vector((0, 0, -0.008)), (0.016,) * 3, M["gland"], seg=16, anneaux=8))
     for ang in (30, 160):
         fe = feuille("f_baton", M["feuille_claire"], 0.17, 0.06, courbure=0.3, dents=5)
         placer(fe, haut + Vector((0, 0, -0.03)), cadre(Vector((math.cos(math.radians(ang)), math.sin(math.radians(ang)) * 0.3 - 0.2, 0.9)),
@@ -1018,6 +1172,7 @@ def construire():
     p.corps(); p.tete(); p.bras(); p.jambes()
     rig = p.squelette()
     pose_reference(rig)
+    poser_au_sol(rig)
     baton(p, rig)
     return p, rig
 
@@ -1030,8 +1185,8 @@ def studio(sc, vue="ref", res=(720, 900, 32)):
     m = bpy.data.materials.new("cyclo"); m.use_nodes = True; nt = m.node_tree; N = Noeuds(nt)
     b = nt.nodes["Principled BSDF"]; b.inputs["Roughness"].default_value = 1
     tc = N.n("ShaderNodeTexCoord"); sep = N.n("ShaderNodeSeparateXYZ"); N.l(tc.outputs["Object"], sep.inputs[0])
-    t = N.smooth(sep.outputs[2], -0.5, 4.5)
-    col = N.mix(t, COUL["fond_bas"], COUL["fond_haut"])
+    col = N.mix(N.smooth(sep.outputs[2], -0.5, 2.2), COUL["fond_bas"], COUL["fond_milieu"])
+    col = N.mix(N.smooth(sep.outputs[2], 2.2, 5.5), col, COUL["fond_haut"])
     N.l(col, b.inputs["Base Color"]); N.l(col, b.inputs["Emission Color"])
     b.inputs["Emission Strength"].default_value = 0.22
     objet_maillage("cyclo", v, f, m)
@@ -1057,6 +1212,7 @@ def studio(sc, vue="ref", res=(720, 900, 32)):
         "main": ((-1.4, -2.2, 1.6), (-0.55, -0.1, 1.35), 60),
         "poing": ((-0.95, -1.0, 1.45), (-0.62, -0.12, 1.33), 70),
         "buste": ((-0.6, -3.0, 1.5), (0.05, -0.1, 1.35), 60),
+        "bouche": ((-0.3, -2.4, 1.9), (0.08, -0.3, 1.87), 200),
     }
     loc, tgt, lens = vues[vue]
     cible.location = tgt
@@ -1071,7 +1227,7 @@ def studio(sc, vue="ref", res=(720, 900, 32)):
     sc.cycles.max_bounces = 8; sc.cycles.transparent_max_bounces = 8
     sc.cycles.use_adaptive_sampling = True; sc.cycles.adaptive_threshold = 0.01
     sc.cycles.denoiser = "OPENIMAGEDENOISE"; sc.render.film_transparent = False
-    sc.view_settings.exposure = -0.55
+    sc.view_settings.exposure = -0.4
     sc.view_settings.view_transform = os.environ.get("VT", "Khronos PBR Neutral"); sc.view_settings.look = os.environ.get("LOOK", "None")
     sc.render.resolution_x, sc.render.resolution_y = res[0], res[1]
 
