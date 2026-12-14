@@ -1,0 +1,963 @@
+[
+ {
+  "plan": "1.1",
+  "sequence": "1",
+  "debut": 0,
+  "images": 97,
+  "valeur": "Plan général",
+  "focale": 24.0,
+  "mouvement": "Travelling avant lent",
+  "action": "Feuille immense éclairée d'orange ; silhouette d'Ants au bout",
+  "repliques": []
+ },
+ {
+  "plan": "1.2",
+  "sequence": "1",
+  "debut": 97,
+  "images": 120,
+  "valeur": "Gros plan",
+  "focale": 85.0,
+  "mouvement": "Fixe",
+  "action": "Ants parle au ciel ; ses ailes frémissent",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "Ce soir, je vais voler. Une seule fois. Après, plus jamais.",
+    "fichier": "/home/user/work/E01/voix/00_1.2_ANTS.wav",
+    "image": 109,
+    "images": 68
+   }
+  ]
+ },
+ {
+  "plan": "1.3",
+  "sequence": "1",
+  "debut": 217,
+  "images": 168,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Zuri la taquine ; Ants sourit sans se retourner",
+  "repliques": [
+   {
+    "perso": "ZURI",
+    "texte": "Tu sais que tu parles toute seule ?",
+    "fichier": "/home/user/work/E01/voix/01_1.3_ZURI.wav",
+    "image": 229,
+    "images": 39
+   },
+   {
+    "perso": "ANTS",
+    "texte": "Je parle au ciel.",
+    "fichier": "/home/user/work/E01/voix/02_1.3_ANTS.wav",
+    "image": 276,
+    "images": 24
+   },
+   {
+    "perso": "ZURI",
+    "texte": "Le ciel trouve que tu en fais trop. Viens te préparer.",
+    "fichier": "/home/user/work/E01/voix/03_1.3_ZURI.wav",
+    "image": 309,
+    "images": 61
+   }
+  ]
+ },
+ {
+  "plan": "1.4",
+  "sequence": "1",
+  "debut": 385,
+  "images": 58,
+  "valeur": "Plan d'ensemble",
+  "focale": 35.0,
+  "mouvement": "Grue montante",
+  "action": "Ants ouvre ses ailes, le vent les gonfle ; coupe au noir",
+  "repliques": []
+ },
+ {
+  "plan": "0.1",
+  "sequence": "0",
+  "debut": 443,
+  "images": 96,
+  "valeur": "Carton",
+  "focale": 0.0,
+  "mouvement": "Motion design",
+  "action": "Titre ANTS",
+  "repliques": []
+ },
+ {
+  "plan": "2.1",
+  "sequence": "2",
+  "debut": 539,
+  "images": 116,
+  "valeur": "Plan d'ensemble",
+  "focale": 18.0,
+  "mouvement": "Travelling latéral",
+  "action": "Chambre de feuilles cousues, lumière vert doré, dizaines de princesses qui se peignent",
+  "repliques": []
+ },
+ {
+  "plan": "2.2",
+  "sequence": "2",
+  "debut": 655,
+  "images": 77,
+  "valeur": "Très gros plan",
+  "focale": 100.0,
+  "mouvement": "Fixe",
+  "action": "Ants passe son antenne dans le peigne de sa patte avant",
+  "repliques": []
+ },
+ {
+  "plan": "2.3",
+  "sequence": "2",
+  "debut": 732,
+  "images": 305,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Mika compte du bout de l'antenne ; Zuri se peigne vite",
+  "repliques": [
+   {
+    "perso": "MIKA",
+    "texte": "Quarante-trois. Quarante-quatre… Quarante-cinq princesses, rien que dans ce nid. On va se marcher sur les ailes.",
+    "fichier": "/home/user/work/E01/voix/04_2.3_MIKA.wav",
+    "image": 744,
+    "images": 119
+   },
+   {
+    "perso": "ZURI",
+    "texte": "Mika. C'est la plus belle nuit de notre vie. Respire.",
+    "fichier": "/home/user/work/E01/voix/05_2.3_ZURI.wav",
+    "image": 871,
+    "images": 79
+   },
+   {
+    "perso": "MIKA",
+    "texte": "Je respire. Je respire en comptant. C'est plus efficace.",
+    "fichier": "/home/user/work/E01/voix/06_2.3_MIKA.wav",
+    "image": 958,
+    "images": 64
+   }
+  ]
+ },
+ {
+  "plan": "2.4",
+  "sequence": "2",
+  "debut": 1037,
+  "images": 252,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Mise au point glissante",
+  "action": "Zuri rêveuse ; Ants interroge",
+  "repliques": [
+   {
+    "perso": "ZURI",
+    "texte": "Moi, ce soir, je rencontre quelqu'un. Quelqu'un qui sent… je ne sais pas. Qui sent l'aventure.",
+    "fichier": "/home/user/work/E01/voix/07_2.4_ZURI.wav",
+    "image": 1049,
+    "images": 127
+   },
+   {
+    "perso": "ANTS",
+    "texte": "L'aventure, ça sent quoi ?",
+    "fichier": "/home/user/work/E01/voix/08_2.4_ANTS.wav",
+    "image": 1184,
+    "images": 29
+   },
+   {
+    "perso": "ZURI",
+    "texte": "Pas comme ici. C'est tout ce que je demande.",
+    "fichier": "/home/user/work/E01/voix/09_2.4_ZURI.wav",
+    "image": 1221,
+    "images": 54
+   }
+  ]
+ },
+ {
+  "plan": "2.5",
+  "sequence": "2",
+  "debut": 1289,
+  "images": 97,
+  "valeur": "Plan moyen",
+  "focale": 35.0,
+  "mouvement": "Panoramique d'accompagnement",
+  "action": "Un garçon du nid traverse en courant, percute une paroi, repart, percute l'autre",
+  "repliques": []
+ },
+ {
+  "plan": "2.6",
+  "sequence": "2",
+  "debut": 1386,
+  "images": 106,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Gag du regard synchronisé",
+  "repliques": [
+   {
+    "perso": "MIKA",
+    "texte": "Troisième mur. En une minute.",
+    "fichier": "/home/user/work/E01/voix/10_2.6_MIKA.wav",
+    "image": 1398,
+    "images": 31
+   },
+   {
+    "perso": "ANTS",
+    "texte": "Ils sont tous comme ça, les garçons ?",
+    "fichier": "/home/user/work/E01/voix/11_2.6_ANTS.wav",
+    "image": 1438,
+    "images": 40
+   }
+  ]
+ },
+ {
+  "plan": "2.7",
+  "sequence": "2",
+  "debut": 1492,
+  "images": 144,
+  "valeur": "Plan moyen",
+  "focale": 24.0,
+  "mouvement": "Fixe",
+  "action": "La Gardienne bouche la sortie, ne tourne pas la tête",
+  "repliques": [
+   {
+    "perso": "GARDIENNE",
+    "texte": "Ils ne sont pas faits pour marcher. Ils sont faits pour voler. Une fois.",
+    "fichier": "/home/user/work/E01/voix/12_2.7_GARDIENNE.wav",
+    "image": 1504,
+    "images": 96
+   }
+  ]
+ },
+ {
+  "plan": "2.8",
+  "sequence": "2",
+  "debut": 1636,
+  "images": 265,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Ants s'approche, antennes dressées ; la Gardienne explique",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "Pourquoi on vole ? On a tout, ici.",
+    "fichier": "/home/user/work/E01/voix/13_2.8_ANTS.wav",
+    "image": 1648,
+    "images": 37
+   },
+   {
+    "perso": "GARDIENNE",
+    "texte": "Justement. Ici, tout le monde a la même odeur. Là-haut, cette nuit, il y aura des garçons de toutes les cités du verger.",
+    "fichier": "/home/user/work/E01/voix/14_2.8_GARDIENNE.wav",
+    "image": 1693,
+    "images": 193
+   }
+  ]
+ },
+ {
+  "plan": "2.9",
+  "sequence": "2",
+  "debut": 1901,
+  "images": 112,
+  "valeur": "Gros plan",
+  "focale": 85.0,
+  "mouvement": "Fixe",
+  "action": "Zuri et Mika échangent un regard inquiet, puis Zuri s'illumine",
+  "repliques": [
+   {
+    "perso": "GARDIENNE",
+    "texte": "Une nouvelle cité commence par une rencontre avec quelqu'un d'ailleurs.",
+    "fichier": "/home/user/work/E01/voix/15_2.9_GARDIENNE.wav",
+    "image": 1913,
+    "images": 85
+   }
+  ]
+ },
+ {
+  "plan": "2.10",
+  "sequence": "2",
+  "debut": 2013,
+  "images": 216,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Zuri aux anges, Mika pragmatique",
+  "repliques": [
+   {
+    "perso": "ZURI",
+    "texte": "Quelqu'un d'ailleurs. Tu as entendu ? L'aventure !",
+    "fichier": "/home/user/work/E01/voix/16_2.10_ZURI.wav",
+    "image": 2025,
+    "images": 77
+   },
+   {
+    "perso": "MIKA",
+    "texte": "J'ai surtout entendu « toutes les cités ». Ça fait beaucoup d'inconnus.",
+    "fichier": "/home/user/work/E01/voix/17_2.10_MIKA.wav",
+    "image": 2110,
+    "images": 69
+   }
+  ]
+ },
+ {
+  "plan": "3.1",
+  "sequence": "3",
+  "debut": 2229,
+  "images": 152,
+  "valeur": "Plan général",
+  "focale": 24.0,
+  "mouvement": "Grue descendante",
+  "action": "Les garçons décollent un à un",
+  "repliques": []
+ },
+ {
+  "plan": "3.2",
+  "sequence": "3",
+  "debut": 2381,
+  "images": 220,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Ants interroge",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "Ils partent sans nous ?",
+    "fichier": "/home/user/work/E01/voix/18_3.2_ANTS.wav",
+    "image": 2393,
+    "images": 24
+   },
+   {
+    "perso": "GARDIENNE",
+    "texte": "Ils partent toujours les premiers. Vous, ce sera dans quelques nuits, après la pluie.",
+    "fichier": "/home/user/work/E01/voix/19_3.2_GARDIENNE.wav",
+    "image": 2425,
+    "images": 118
+   },
+   {
+    "perso": "ANTS",
+    "texte": "Et après le vol, ils reviennent ?",
+    "fichier": "/home/user/work/E01/voix/20_3.2_ANTS.wav",
+    "image": 2551,
+    "images": 35
+   }
+  ]
+ },
+ {
+  "plan": "3.3",
+  "sequence": "3",
+  "debut": 2601,
+  "images": 168,
+  "valeur": "Gros plan",
+  "focale": 85.0,
+  "mouvement": "Travelling avant lent",
+  "action": "Elle regarde enfin Ants",
+  "repliques": [
+   {
+    "perso": "GARDIENNE",
+    "texte": "Les garçons ne travaillent pas. Ils ne reviennent pas. Ils volent, et après, ils meurent.",
+    "fichier": "/home/user/work/E01/voix/21_3.3_GARDIENNE.wav",
+    "image": 2613,
+    "images": 133
+   }
+  ]
+ },
+ {
+  "plan": "3.4",
+  "sequence": "3",
+  "debut": 2769,
+  "images": 58,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Mika se fige ; Zuri regarde le ciel",
+  "repliques": []
+ },
+ {
+  "plan": "3.5",
+  "sequence": "3",
+  "debut": 2827,
+  "images": 173,
+  "valeur": "Gros plan",
+  "focale": 85.0,
+  "mouvement": "Fixe",
+  "action": "« Et nous ? » ; la réponse",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "Et nous ?",
+    "fichier": "/home/user/work/E01/voix/22_3.5_ANTS.wav",
+    "image": 2839,
+    "images": 12
+   },
+   {
+    "perso": "GARDIENNE",
+    "texte": "Vous, vous perdrez vos ailes. Vous vous enfermerez dans le noir. Et vous ne sortirez plus jamais.",
+    "fichier": "/home/user/work/E01/voix/23_3.5_GARDIENNE.wav",
+    "image": 2859,
+    "images": 127
+   }
+  ]
+ },
+ {
+  "plan": "3.6",
+  "sequence": "3",
+  "debut": 3000,
+  "images": 236,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Travelling avant lent",
+  "action": "La Gardienne se penche, à voix basse",
+  "repliques": [
+   {
+    "perso": "GARDIENNE",
+    "texte": "Et souviens-toi d'une chose, petite : à la fin, une cité n'a qu'une reine.",
+    "fichier": "/home/user/work/E01/voix/24_3.6_GARDIENNE.wav",
+    "image": 3012,
+    "images": 111
+   },
+   {
+    "perso": "ANTS",
+    "texte": "Pourquoi vous me dites ça, à moi ?",
+    "fichier": "/home/user/work/E01/voix/25_3.6_ANTS.wav",
+    "image": 3132,
+    "images": 32
+   },
+   {
+    "perso": "GARDIENNE",
+    "texte": "Parce que toi, tu poses des questions.",
+    "fichier": "/home/user/work/E01/voix/26_3.6_GARDIENNE.wav",
+    "image": 3173,
+    "images": 49
+   }
+  ]
+ },
+ {
+  "plan": "4.1",
+  "sequence": "4",
+  "debut": 3236,
+  "images": 77,
+  "valeur": "Très gros plan",
+  "focale": 100.0,
+  "mouvement": "Fixe, ralenti",
+  "action": "Explosion d'eau",
+  "repliques": []
+ },
+ {
+  "plan": "4.2",
+  "sequence": "4",
+  "debut": 3313,
+  "images": 77,
+  "valeur": "Plan général",
+  "focale": 24.0,
+  "mouvement": "Drone",
+  "action": "Pluie ; ondes ambrées de nid en nid",
+  "repliques": []
+ },
+ {
+  "plan": "4.3",
+  "sequence": "4",
+  "debut": 3390,
+  "images": 168,
+  "valeur": "Plan d'ensemble",
+  "focale": 35.0,
+  "mouvement": "Grue montante",
+  "action": "Mika murmure ; Ants répond ; elles s'élancent",
+  "repliques": [
+   {
+    "perso": "MIKA",
+    "texte": "On n'a jamais volé. Personne ne nous a appris. Statistiquement…",
+    "fichier": "/home/user/work/E01/voix/27_4.3_MIKA.wav",
+    "image": 3402,
+    "images": 66
+   },
+   {
+    "perso": "ANTS",
+    "texte": "Mika. Personne n'apprend. On saute.",
+    "fichier": "/home/user/work/E01/voix/28_4.3_ANTS.wav",
+    "image": 3477,
+    "images": 39
+   }
+  ]
+ },
+ {
+  "plan": "4.4",
+  "sequence": "4",
+  "debut": 3558,
+  "images": 155,
+  "valeur": "Plan général",
+  "focale": 18.0,
+  "mouvement": "Drone d'accompagnement",
+  "action": "Le ciel se remplit d'ailes scintillantes",
+  "repliques": []
+ },
+ {
+  "plan": "4.5",
+  "sequence": "4",
+  "debut": 3713,
+  "images": 120,
+  "valeur": "Plan général",
+  "focale": 24.0,
+  "mouvement": "Drone",
+  "action": "Le verger d'en haut : pistes d'or, la Pousse isolée",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "Zuri ! Mika ! On vole ! Regardez, en bas, le petit arbre tout seul !",
+    "fichier": "/home/user/work/E01/voix/29_4.5_ANTS.wav",
+    "image": 3725,
+    "images": 83
+   }
+  ]
+ },
+ {
+  "plan": "4.6",
+  "sequence": "4",
+  "debut": 3833,
+  "images": 168,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Travelling d'accompagnement",
+  "action": "Looping du garçon ; Zuri fond",
+  "repliques": [
+   {
+    "perso": "ZURI",
+    "texte": "Je ne regarde pas en bas ! Je regarde à droite !",
+    "fichier": "/home/user/work/E01/voix/30_4.6_ZURI.wav",
+    "image": 3845,
+    "images": 58
+   },
+   {
+    "perso": "ZURI",
+    "texte": "Il sent… le citron et la pluie. Il sent l'ailleurs.",
+    "fichier": "/home/user/work/E01/voix/31_4.6_ZURI.wav",
+    "image": 3912,
+    "images": 65
+   }
+  ]
+ },
+ {
+  "plan": "4.7",
+  "sequence": "4",
+  "debut": 4001,
+  "images": 103,
+  "valeur": "Plan moyen",
+  "focale": 35.0,
+  "mouvement": "Travelling d'accompagnement",
+  "action": "Ants appelle ; Zuri promet",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "Zuri, reste avec nous !",
+    "fichier": "/home/user/work/E01/voix/32_4.7_ANTS.wav",
+    "image": 4013,
+    "images": 29
+   },
+   {
+    "perso": "ZURI",
+    "texte": "Je vous retrouve ! Promis !",
+    "fichier": "/home/user/work/E01/voix/33_4.7_ZURI.wav",
+    "image": 4050,
+    "images": 39
+   }
+  ]
+ },
+ {
+  "plan": "4.8",
+  "sequence": "4",
+  "debut": 4104,
+  "images": 155,
+  "valeur": "Plan d'ensemble",
+  "focale": 35.0,
+  "mouvement": "Fixe",
+  "action": "Des princesses tournent ; une main géante les cueille dans une boîte",
+  "repliques": []
+ },
+ {
+  "plan": "4.9",
+  "sequence": "4",
+  "debut": 4259,
+  "images": 96,
+  "valeur": "Gros plan",
+  "focale": 85.0,
+  "mouvement": "Fixe",
+  "action": "Mika hypnotisée",
+  "repliques": [
+   {
+    "perso": "MIKA",
+    "texte": "Elle est si près… On peut la toucher.",
+    "fichier": "/home/user/work/E01/voix/34_4.9_MIKA.wav",
+    "image": 4271,
+    "images": 31
+   }
+  ]
+ },
+ {
+  "plan": "4.10",
+  "sequence": "4",
+  "debut": 4355,
+  "images": 97,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Caméra portée simulée",
+  "action": "Ants crie",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "Mika ! La lune ne bouge pas ! Elle bourdonne ! Ce n'est pas la lune !",
+    "fichier": "/home/user/work/E01/voix/35_4.10_ANTS.wav",
+    "image": 4367,
+    "images": 71
+   }
+  ]
+ },
+ {
+  "plan": "4.11",
+  "sequence": "4",
+  "debut": 4452,
+  "images": 58,
+  "valeur": "Très gros plan",
+  "focale": 100.0,
+  "mouvement": "Fixe, ralenti",
+  "action": "Étincelle ; l'encoche se forme",
+  "repliques": []
+ },
+ {
+  "plan": "4.12",
+  "sequence": "4",
+  "debut": 4510,
+  "images": 77,
+  "valeur": "Plan moyen",
+  "focale": 35.0,
+  "mouvement": "Travelling latéral",
+  "action": "Ants percute Mika ; la main se referme sur le vide",
+  "repliques": []
+ },
+ {
+  "plan": "4.13",
+  "sequence": "4",
+  "debut": 4587,
+  "images": 144,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Travelling d'accompagnement",
+  "action": "Mika sonnée ; Ants la rassure ; fondu au noir",
+  "repliques": [
+   {
+    "perso": "MIKA",
+    "texte": "Qu'est-ce que… c'était quoi, ça ?",
+    "fichier": "/home/user/work/E01/voix/36_4.13_MIKA.wav",
+    "image": 4599,
+    "images": 26
+   },
+   {
+    "perso": "ANTS",
+    "texte": "Un piège. Tiens-toi à moi. Toute la nuit.",
+    "fichier": "/home/user/work/E01/voix/37_4.13_ANTS.wav",
+    "image": 4634,
+    "images": 44
+   }
+  ]
+ },
+ {
+  "plan": "5.1",
+  "sequence": "5",
+  "debut": 4731,
+  "images": 97,
+  "valeur": "Plan d'ensemble",
+  "focale": 35.0,
+  "mouvement": "Travelling latéral lent",
+  "action": "Rosée ; garçons immobiles sur le dos",
+  "repliques": []
+ },
+ {
+  "plan": "5.2",
+  "sequence": "5",
+  "debut": 4828,
+  "images": 192,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Long silence ; l'aura bleu argenté s'efface ; deux répliques",
+  "repliques": [
+   {
+    "perso": "ZURI",
+    "texte": "Il n'a même pas rappelé.",
+    "fichier": "/home/user/work/E01/voix/38_5.2_ZURI.wav",
+    "image": 4864,
+    "images": 28
+   },
+   {
+    "perso": "ZURI",
+    "texte": "Il était drôle, pourtant. Il faisait des loopings.",
+    "fichier": "/home/user/work/E01/voix/39_5.2_ZURI.wav",
+    "image": 4916,
+    "images": 65
+   }
+  ]
+ },
+ {
+  "plan": "5.3",
+  "sequence": "5",
+  "debut": 5020,
+  "images": 77,
+  "valeur": "Plan général",
+  "focale": 24.0,
+  "mouvement": "Grue descendante",
+  "action": "Révélation du jeune manguier",
+  "repliques": []
+ },
+ {
+  "plan": "5.4",
+  "sequence": "5",
+  "debut": 5097,
+  "images": 168,
+  "valeur": "Plan moyen",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Ants s'arrache les ailes, une à une",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "Une seule fois. Je l'avais dit.",
+    "fichier": "/home/user/work/E01/voix/40_5.4_ANTS.wav",
+    "image": 5109,
+    "images": 34
+   }
+  ]
+ },
+ {
+  "plan": "5.5",
+  "sequence": "5",
+  "debut": 5265,
+  "images": 77,
+  "valeur": "Gros plan",
+  "focale": 85.0,
+  "mouvement": "Grue descendante",
+  "action": "Elle regarde le ciel, puis baisse les antennes",
+  "repliques": []
+ },
+ {
+  "plan": "6.1",
+  "sequence": "6",
+  "debut": 5342,
+  "images": 77,
+  "valeur": "Gros plan",
+  "focale": 85.0,
+  "mouvement": "Fixe",
+  "action": "Elle relève la tête ; aura ambrée en flou",
+  "repliques": []
+ },
+ {
+  "plan": "6.2",
+  "sequence": "6",
+  "debut": 5419,
+  "images": 254,
+  "valeur": "Plan d'ensemble",
+  "focale": 35.0,
+  "mouvement": "Travelling avant",
+  "action": "Zuri et Mika arrivent ; retrouvailles et gag de l'aile",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "Vous m'avez retrouvée !",
+    "fichier": "/home/user/work/E01/voix/41_6.2_ANTS.wav",
+    "image": 5431,
+    "images": 25
+   },
+   {
+    "perso": "MIKA",
+    "texte": "Ton odeur. On l'a suivie depuis l'herbe. Trois cent douze brins.",
+    "fichier": "/home/user/work/E01/voix/42_6.2_MIKA.wav",
+    "image": 5464,
+    "images": 69
+   },
+   {
+    "perso": "ZURI",
+    "texte": "J'ai raté la gauche. Ne dis rien.",
+    "fichier": "/home/user/work/E01/voix/43_6.2_ZURI.wav",
+    "image": 5541,
+    "images": 51
+   },
+   {
+    "perso": "ANTS",
+    "texte": "Je ne dis rien.",
+    "fichier": "/home/user/work/E01/voix/44_6.2_ANTS.wav",
+    "image": 5601,
+    "images": 20
+   },
+   {
+    "perso": "ZURI",
+    "texte": "Tu le penses très fort.",
+    "fichier": "/home/user/work/E01/voix/45_6.2_ZURI.wav",
+    "image": 5630,
+    "images": 29
+   }
+  ]
+ },
+ {
+  "plan": "6.3",
+  "sequence": "6",
+  "debut": 5673,
+  "images": 97,
+  "valeur": "Très gros plan",
+  "focale": 100.0,
+  "mouvement": "Fixe",
+  "action": "L'aura vire de l'ambre au turquoise",
+  "repliques": []
+ },
+ {
+  "plan": "6.4",
+  "sequence": "6",
+  "debut": 5770,
+  "images": 216,
+  "valeur": "Plan moyen",
+  "focale": 24.0,
+  "mouvement": "Grue latérale",
+  "action": "Elles recourbent la feuille en berceau",
+  "repliques": [
+   {
+    "perso": "ANTS",
+    "texte": "On ne retourne pas là-bas. On commence ici. Toutes les trois.",
+    "fichier": "/home/user/work/E01/voix/46_6.4_ANTS.wav",
+    "image": 5782,
+    "images": 67
+   },
+   {
+    "perso": "ANTS",
+    "texte": "Zuri, tire en dessous. Mika, cale-toi là.",
+    "fichier": "/home/user/work/E01/voix/47_6.4_ANTS.wav",
+    "image": 5858,
+    "images": 48
+   },
+   {
+    "perso": "ZURI",
+    "texte": "Elle est en bois, cette feuille !",
+    "fichier": "/home/user/work/E01/voix/48_6.4_ZURI.wav",
+    "image": 5914,
+    "images": 39
+   }
+  ]
+ },
+ {
+  "plan": "6.5",
+  "sequence": "6",
+  "debut": 5986,
+  "images": 288,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Les œufs perlés ; Zuri émue ; Mika et son « statistiquement »",
+  "repliques": [
+   {
+    "perso": "ZURI",
+    "texte": "Ils sont minuscules…",
+    "fichier": "/home/user/work/E01/voix/49_6.5_ZURI.wav",
+    "image": 5998,
+    "images": 25
+   },
+   {
+    "perso": "MIKA",
+    "texte": "Trente jours. Sans manger. Sans sortir. Statistiquement…",
+    "fichier": "/home/user/work/E01/voix/50_6.5_MIKA.wav",
+    "image": 6032,
+    "images": 62
+   },
+   {
+    "perso": "ZURI",
+    "texte": "Mika.",
+    "fichier": "/home/user/work/E01/voix/51_6.5_ZURI.wav",
+    "image": 6103,
+    "images": 11
+   },
+   {
+    "perso": "MIKA",
+    "texte": "… c'est faisable. C'est faisable.",
+    "fichier": "/home/user/work/E01/voix/52_6.5_MIKA.wav",
+    "image": 6122,
+    "images": 31
+   }
+  ]
+ },
+ {
+  "plan": "7.1",
+  "sequence": "7",
+  "debut": 6274,
+  "images": 97,
+  "valeur": "Plan rapproché",
+  "focale": 50.0,
+  "mouvement": "Fixe",
+  "action": "Les amies dorment ; Ants regarde dehors",
+  "repliques": []
+ },
+ {
+  "plan": "7.2",
+  "sequence": "7",
+  "debut": 6371,
+  "images": 116,
+  "valeur": "Plan général",
+  "focale": 85.0,
+  "mouvement": "Travelling avant lent",
+  "action": "Balafre immobile, aura pourpre",
+  "repliques": []
+ },
+ {
+  "plan": "7.3",
+  "sequence": "7",
+  "debut": 6487,
+  "images": 168,
+  "valeur": "Gros plan",
+  "focale": 85.0,
+  "mouvement": "Fixe",
+  "action": "Souvenir de la Gardienne ; Ants se colle contre ses amies ; noir",
+  "repliques": [
+   {
+    "perso": "GARDIENNE",
+    "texte": "À la fin, une cité n'a qu'une reine.",
+    "fichier": "/home/user/work/E01/voix/53_7.3_GARDIENNE.wav",
+    "image": 6499,
+    "images": 62
+   }
+  ]
+ },
+ {
+  "plan": "8.1",
+  "sequence": "8",
+  "debut": 6655,
+  "images": 545,
+  "valeur": "Insert",
+  "focale": 85.0,
+  "mouvement": "Fixe",
+  "action": "La minute du vrai, trois cartons",
+  "repliques": [
+   {
+    "perso": "NARRATION",
+    "texte": "La minute du vrai !",
+    "fichier": "/home/user/work/E01/voix/54_8.1_NARRATION.wav",
+    "image": 6667,
+    "images": 20
+   },
+   {
+    "perso": "NARRATION",
+    "texte": "Chez les fourmis, les garçons ne travaillent jamais. Ils vivent pour un seul vol, puis meurent. Vrai !",
+    "fichier": "/home/user/work/E01/voix/55_8.1_NARRATION.wav",
+    "image": 6695,
+    "images": 174
+   },
+   {
+    "perso": "NARRATION",
+    "texte": "Les garçons s'envolent quelques jours avant les princesses de leur nid. Vrai ! Sans doute pour rencontrer d'autres colonies.",
+    "fichier": "/home/user/work/E01/voix/56_8.1_NARRATION.wav",
+    "image": 6877,
+    "images": 186
+   },
+   {
+    "perso": "NARRATION",
+    "texte": "Les fourmis parlent ? Liberté du scénario ! Les vraies tisserandes se parlent avec des odeurs.",
+    "fichier": "/home/user/work/E01/voix/57_8.1_NARRATION.wav",
+    "image": 7071,
+    "images": 114
+   }
+  ]
+ }
+]

@@ -1,0 +1,49 @@
+plan,sequence,duree_s,valeur,angle,focale_mm,mouvement,action,son_dialogue,assets
+1.1,1,5,Plan général,"Contre-plongée, ras de la feuille",24,Travelling avant lent,Feuille immense éclairée d'orange ; silhouette d'Ants au bout,"Vent chaud, insectes du soir",CHR_Ants_ailee ; SET_feuille_manguier_hero ; SKY_crepuscule
+1.2,1,5,Gros plan,"Face, à hauteur d'antennes",85,Fixe,Ants parle au ciel ; ses ailes frémissent,"ANTS : « Ce soir, je vais voler… plus jamais. »",CHR_Ants_ailee
+1.3,1,5,Plan rapproché,"Deux-shot, Zuri entre dans le champ par derrière",50,Fixe,Zuri la taquine ; Ants sourit sans se retourner,ZURI / ANTS : « Tu sais que tu parles toute seule ? » … « Viens te préparer. »,CHR_Zuri_ailee
+1.4,1,3,Plan d'ensemble,De dos,35,Grue montante,"Ants ouvre ses ailes, le vent les gonfle ; coupe au noir","Souffle d'ailes, entrée du thème",FX_ailes_translucides
+0.1,0,4,Carton,—,0,Motion design,Titre ANTS,Signature musicale,GFX_titre_ANTS
+2.1,2,6,Plan d'ensemble,"Intérieur du nid, hauteur de fourmi",18,Travelling latéral,"Chambre de feuilles cousues, lumière vert doré, dizaines de princesses qui se peignent",Brouhaha de la foule,SET_nid_princesses ; CROWD_princesses_ailees ; FX_soie
+2.2,2,4,Très gros plan,"Profil, macro",100,Fixe,Ants passe son antenne dans le peigne de sa patte avant,Frottement soyeux,CHR_Ants_ailee (rig antenne + strigile)
+2.3,2,9,Plan rapproché,"Trio, face",50,Fixe,Mika compte du bout de l'antenne ; Zuri se peigne vite,MIKA / ZURI : « Quarante-trois… » « Respire. » « Je respire en comptant. »,CHR_Mika_ailee
+2.4,2,9,Plan rapproché,"Zuri, tête contre la paroi, puis Ants",50,Mise au point glissante,Zuri rêveuse ; Ants interroge,"ZURI / ANTS : « Moi, ce soir, je rencontre quelqu'un… » « L'aventure, ça sent quoi ? » « Pas comme ici. »",—
+2.5,2,5,Plan moyen,Latéral,35,Panoramique d'accompagnement,"Un garçon du nid traverse en courant, percute une paroi, repart, percute l'autre",Deux chocs mats,CHR_male_nid
+2.6,2,4,Plan rapproché,"Trio, les têtes suivent le garçon de gauche à droite",50,Fixe,Gag du regard synchronisé,MIKA : « Troisième mur. En une minute. » ANTS : « Ils sont tous comme ça ? »,—
+2.7,2,6,Plan moyen,Contre-plongée sur la Gardienne,24,Fixe,"La Gardienne bouche la sortie, ne tourne pas la tête",LA GARDIENNE : « Ils ne sont pas faits pour marcher. Ils sont faits pour voler. Une fois. »,CHR_Gardienne
+2.8,2,10,Plan rapproché,Champ-contrechamp Ants / Gardienne,50,Fixe,"Ants s'approche, antennes dressées ; la Gardienne explique",ANTS / LA GARDIENNE : « Pourquoi on vole ? » … « quelqu'un d'ailleurs. »,—
+2.9,2,4,Gros plan,"Zuri et Mika, en amorce la Gardienne floue",85,Fixe,"Zuri et Mika échangent un regard inquiet, puis Zuri s'illumine",Une note de musique sur « quelqu'un d'ailleurs »,—
+2.10,2,9,Plan rapproché,Zuri et Mika,50,Fixe,"Zuri aux anges, Mika pragmatique",ZURI / MIKA : « Quelqu'un d'ailleurs ! L'aventure ! » « Ça fait beaucoup d'inconnus. »,—
+3.1,3,8,Plan général,"Sortie du nid, ciel rose",24,Grue descendante,Les garçons décollent un à un,Battements d'ailes,SET_sortie_nid ; CROWD_males ; SKY_crepuscule_rose
+3.2,3,8,Plan rapproché,"Ants et la Gardienne, au seuil",50,Fixe,Ants interroge,"ANTS / LA GARDIENNE : « Ils partent sans nous ? » … « après la pluie. » « Et après le vol, ils reviennent ? »",—
+3.3,3,7,Gros plan,"La Gardienne, face",85,Travelling avant lent,Elle regarde enfin Ants,"LA GARDIENNE : « Les garçons ne travaillent pas… et après, ils meurent. »",—
+3.4,3,3,Plan rapproché,Mika et Zuri,50,Fixe,Mika se fige ; Zuri regarde le ciel,"Silence, vent",—
+3.5,3,5,Gros plan,Ants puis la Gardienne,85,Fixe,« Et nous ? » ; la réponse,LA GARDIENNE : « Vous perdrez vos ailes… plus jamais. »,—
+3.6,3,7,Plan rapproché,"Ants et la Gardienne, en amorce Zuri et Mika qui rentrent",50,Travelling avant lent,"La Gardienne se penche, à voix basse","LA GARDIENNE / ANTS : « …une cité n'a qu'une reine. » « Pourquoi à moi ? » « Parce que toi, tu poses des questions. »",—
+4.1,4,4,Très gros plan,Goutte qui s'écrase sur une feuille,100,"Fixe, ralenti",Explosion d'eau,Impact énorme,FX_goutte_pluie
+4.2,4,4,Plan général,Plongée sur la Cité natale,24,Drone,Pluie ; ondes ambrées de nid en nid,"Pluie, excitation",SET_cite_natale ; FX_onde_ambre ; FX_pluie
+4.3,4,7,Plan d'ensemble,"Bout de branche, nuit ; le trio côte à côte",35,Grue montante,Mika murmure ; Ants répond ; elles s'élancent,MIKA / ANTS : « On n'a jamais volé… » « Personne n'apprend. On saute. »,CROWD_princesses_ailees ; SKY_nuit_lune
+4.4,4,8,Plan général,Ciel du verger,18,Drone d'accompagnement,Le ciel se remplit d'ailes scintillantes,Musique d'envol,CROWD_essaim_vol
+4.5,4,5,Plan général,"Vue subjective d'Ants, plongée",24,Drone,"Le verger d'en haut : pistes d'or, la Pousse isolée",ANTS (off) : « On vole ! Le petit arbre tout seul ! »,SET_verger_nuit ; FX_piste_or ; SET_Pousse
+4.6,4,7,Plan rapproché,"Zuri en vol, le garçon d'ailleurs à droite",50,Travelling d'accompagnement,Looping du garçon ; Zuri fond,ZURI : « Je regarde à droite ! » « Il sent le citron et la pluie… »,CHR_male_ailleurs ; FX_aura_bleu_argent
+4.7,4,4,Plan moyen,Zuri s'éloigne avec lui dans la nuée,35,Travelling d'accompagnement,Ants appelle ; Zuri promet,ANTS / ZURI : « Reste avec nous ! » « Je vous retrouve ! »,—
+4.8,4,8,Plan d'ensemble,La lampe et la toile,35,Fixe,Des princesses tournent ; une main géante les cueille dans une boîte,Bourdonnement électrique qui monte,PROP_lampe ; PROP_toile ; HUM_main ; PROP_boite
+4.9,4,4,Gros plan,"Mika, face éclairée",85,Fixe,Mika hypnotisée,MIKA : « Elle est si près… On peut la toucher. »,—
+4.10,4,4,Plan rapproché,Ants,50,Caméra portée simulée,Ants crie,ANTS : « La lune ne bouge pas ! Elle bourdonne ! »,—
+4.11,4,3,Très gros plan,Antenne de Mika contre le verre,100,"Fixe, ralenti",Étincelle ; l'encoche se forme,Grésillement,CHR_Mika_ailee (variante encoche) ; FX_etincelle
+4.12,4,4,Plan moyen,Latéral,35,Travelling latéral,Ants percute Mika ; la main se referme sur le vide,"Choc, souffle grave",—
+4.13,4,6,Plan rapproché,Ants et Mika en vol vers les étoiles,50,Travelling d'accompagnement,Mika sonnée ; Ants la rassure ; fondu au noir,"MIKA / ANTS : « C'était quoi, ça ? » « Un piège. Tiens-toi à moi. »",—
+5.1,5,5,Plan d'ensemble,"Entre les brins d'herbe, aube",35,Travelling latéral lent,Rosée ; garçons immobiles sur le dos,"Gouttes, oiseaux lointains",SET_herbe_rosee ; CHR_male_mort ; FX_rosee
+5.2,5,8,Plan rapproché,"Zuri sur une tige, au-dessus du garçon d'ailleurs",50,Fixe,Long silence ; l'aura bleu argenté s'efface ; deux répliques,ZURI : « Il n'a même pas rappelé. » … « Il faisait des loopings. »,—
+5.3,5,4,Plan général,La Pousse seule dans l'herbe,24,Grue descendante,Révélation du jeune manguier,Vent du matin,SET_feuille_Pousse
+5.4,5,7,Plan moyen,Ants sur la feuille,50,Fixe,"Ants s'arrache les ailes, une à une",ANTS : « Une seule fois. Je l'avais dit. » ; quatre craquements,CHR_Ants_reine ; PROP_ailes_Ants
+5.5,5,4,Gros plan,Ants,85,Grue descendante,"Elle regarde le ciel, puis baisse les antennes",Musique,—
+6.1,6,4,Gros plan,Ants,85,Fixe,Elle relève la tête ; aura ambrée en flou,Note musicale,FX_aura_ambre
+6.2,6,10,Plan d'ensemble,Sur la nervure,35,Travelling avant,Zuri et Mika arrivent ; retrouvailles et gag de l'aile,ANTS / MIKA / ZURI : « Vous m'avez retrouvée ! » … « Tu le penses très fort. »,CHR_Zuri_reine ; CHR_Mika_ailee
+6.3,6,5,Très gros plan,Antennes qui se touchent,100,Fixe,L'aura vire de l'ambre au turquoise,Accord musical,FX_aura_turquoise ; CHR_Mika_reine
+6.4,6,9,Plan moyen,Trio et feuille,24,Grue latérale,Elles recourbent la feuille en berceau,"ANTS / ZURI : « On commence ici. » … « Elle est en bois, cette feuille ! »",SET_feuille_berceau (shape key)
+6.5,6,12,Plan rapproché,"Intérieur de la Feuille-Berceau, œufs",50,Fixe,Les œufs perlés ; Zuri émue ; Mika et son « statistiquement »,ZURI / MIKA : « Ils sont minuscules… » « Trente jours… C'est faisable. »,PROP_oeufs
+7.1,7,5,Plan rapproché,"Intérieur, nuit ; Ants à la fente",50,Fixe,Les amies dorment ; Ants regarde dehors,Grillons,—
+7.2,7,6,Plan général,"Branche frontière du Grand Manguier, contre-jour lunaire",85,Travelling avant lent,"Balafre immobile, aura pourpre","Silence, nappe grave",CHR_Balafre ; SET_Grand_Manguier_branche ; FX_aura_pourpre
+7.3,7,7,Gros plan,Ants,85,Fixe,Souvenir de la Gardienne ; Ants se colle contre ses amies ; noir,"VOIX DE LA GARDIENNE (réverbérée) : « À la fin, une cité n'a qu'une reine. »",—
+8.1,8,20,Insert,"Ailes d'Ants en contre-jour, textes à l'écran",85,Fixe,"La minute du vrai, trois cartons",Voix de narration ; jingle,GFX_minute_du_vrai
