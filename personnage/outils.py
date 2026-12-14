@@ -195,27 +195,54 @@ def feuille(nom, mat, longueur, largeur, courbure=0.25, dents=7, plie=0.0, point
 
 
 def mat_feuille(nom, couleur, claire, nervure):
-    """Matériau feuille : nervure centrale + nervures latérales + bord plus foncé."""
-    m = materiau(nom, couleur, 0.55, sss=0.0)
+    """Feuille réaliste : nervure centrale en relief, nervures latérales courbes, réseau fin (aréoles),
+    limbe bombé entre les nervures, bord plus jaune, taches d'âge, translucidité en contre-jour."""
+    m = materiau(nom, couleur, 0.5, sss=0.0)
     nt = m.node_tree; N = Noeuds(nt); b = nt.nodes["Principled BSDF"]
     uvn = N.n("ShaderNodeUVMap"); sep = N.n("ShaderNodeSeparateXYZ"); N.l(uvn.outputs[0], sep.inputs[0])
     u = N.math("ABSOLUTE", N.math("SUBTRACT", N.math("MULTIPLY", sep.outputs[0], 2.0), 1.0))
     v = sep.outputs[1]
-    centrale = N.math("LESS_THAN", u, 0.045)
-    lat = N.math("FRACT", N.math("MULTIPLY", N.math("SUBTRACT", v, N.math("MULTIPLY", u, 0.35)), 7.0))
-    lat = N.math("MULTIPLY", N.math("LESS_THAN", lat, 0.06), N.math("LESS_THAN", u, 0.85))
-    ner = N.math("MAXIMUM", centrale, lat)
-    bruit = N.n("ShaderNodeTexNoise", in_Scale=6.0)
-    fond = N.mix(N.math("MULTIPLY", N.smooth(u, 0.2, 1.0), 0.7), claire, couleur)
-    fond = N.mix(N.math("MULTIPLY", bruit.outputs["Fac"], 0.35), fond, tuple(c * 0.7 for c in couleur))
-    col = N.mix(N.math("MULTIPLY", ner, 0.8), fond, nervure)
+    # nervure centrale : large à la base, fine à la pointe (bords adoucis)
+    lc = N.math("ADD", 0.012, N.math("MULTIPLY", N.math("SUBTRACT", 1.0, v), 0.035))
+    centrale = N.math("SUBTRACT", 1.0, N.smooth(N.math("DIVIDE", u, lc), 0.6, 1.0))
+    # nervures latérales : arcs qui remontent vers la pointe
+    ph = N.math("SUBTRACT", v, N.math("MULTIPLY", N.math("POWER", u, 1.25), 0.32))
+    fr = N.math("FRACT", N.math("MULTIPLY", ph, 8.0))
+    tri = N.math("ABSOLUTE", N.math("SUBTRACT", fr, 0.5))  # 0.5 sur la nervure
+    ep = N.math("SUBTRACT", 0.085, N.math("MULTIPLY", u, 0.06))  # plus fines vers le bord
+    lat = N.math("SUBTRACT", 1.0, N.smooth(N.math("DIVIDE", N.math("SUBTRACT", 0.5, tri), ep), 0.6, 1.0))
+    lat = N.math("MULTIPLY", lat, N.math("SUBTRACT", 1.0, N.smooth(u, 0.75, 0.92)))
+    lat = N.math("MULTIPLY", lat, N.smooth(u, 0.03, 0.08))
+    # réseau fin d'aréoles (Voronoï, distance aux arêtes)
+    vo = N.n("ShaderNodeTexVoronoi", in_Scale=55.0, feature="DISTANCE_TO_EDGE"); N.l(uvn.outputs[0], vo.inputs["Vector"])
+    areole = N.math("SUBTRACT", 1.0, N.smooth(vo.outputs["Distance"], 0.0, 0.05))
+    ner = N.math("MAXIMUM", centrale, N.math("MULTIPLY", lat, 0.9))
+    # couleurs : base plus sombre, bord et pointe plus clairs/jaunes, taches et marbrures
+    bruit = N.n("ShaderNodeTexNoise", in_Scale=5.0, in_Detail=8.0); N.l(uvn.outputs[0], bruit.inputs["Vector"])
+    tache = N.n("ShaderNodeTexNoise", in_Scale=14.0, in_Detail=4.0); N.l(uvn.outputs[0], tache.inputs["Vector"])
+    fond = N.mix(N.math("MULTIPLY", N.smooth(u, 0.15, 1.0), 0.75), tuple(c * 0.85 for c in couleur), claire)
+    fond = N.mix(N.math("MULTIPLY", bruit.outputs["Fac"], 0.5), fond, tuple(c * 0.62 for c in couleur))
+    jaune = (min(1, claire[0] * 1.6), min(1, claire[1] * 1.25), claire[2] * 0.6)
+    fond = N.mix(N.math("MULTIPLY", N.smooth(u, 0.82, 1.0), 0.65), fond, jaune)
+    fond = N.mix(N.math("MULTIPLY", N.smooth(tache.outputs["Fac"], 0.66, 0.74), 0.35), fond, (0.18, 0.14, 0.03))
+    col = N.mix(N.math("MULTIPLY", areole, 0.18), fond, nervure)
+    col = N.mix(N.math("MULTIPLY", ner, 0.85), col, nervure)
     N.l(col, b.inputs["Base Color"])
+    # relief : nervures saillantes, limbe gonflé entre elles, grain fin
+    gonfle = N.math("MULTIPLY", N.math("SUBTRACT", 0.5, tri), 2.0)
+    grain = N.n("ShaderNodeTexNoise", in_Scale=300.0, in_Detail=4.0); N.l(uvn.outputs[0], grain.inputs["Vector"])
+    h = N.math("ADD", N.math("MULTIPLY", ner, 0.8), N.math("MULTIPLY", gonfle, 0.35))
+    h = N.math("ADD", h, N.math("ADD", N.math("MULTIPLY", areole, 0.12), N.math("MULTIPLY", grain.outputs["Fac"], 0.12)))
+    bp = N.n("ShaderNodeBump", in_Strength=0.45, in_Distance=0.01)
+    N.l(h, bp.inputs["Height"]); N.l(bp.outputs["Normal"], b.inputs["Normal"])
+    N.l(N.mix(ner, (0.42, 0.42, 0.42), (0.6, 0.6, 0.6)), b.inputs["Roughness"])
     b.inputs["Subsurface Weight"].default_value = 0.0
-    b.inputs["Sheen Weight"].default_value = 0.25
+    b.inputs["Sheen Weight"].default_value = 0.3
+    b.inputs["Specular IOR Level"].default_value = 0.45
     # feuille fine : laisse passer la lumière (translucidité) pour le contre-jour
     out = nt.nodes["Material Output"]
     tl = N.n("ShaderNodeBsdfTranslucent"); N.l(col, tl.inputs["Color"])
-    mx = N.n("ShaderNodeMixShader", in_0=0.25)
+    mx = N.n("ShaderNodeMixShader", in_0=0.28)
     N.l(b.outputs[0], mx.inputs[1]); N.l(tl.outputs[0], mx.inputs[2]); N.l(mx.outputs[0], out.inputs["Surface"])
     return m
 
@@ -309,3 +336,27 @@ def ruban(nom, chemin, largeur, epaisseur, normale, mat):
     so = o.modifiers.new("ep", "SOLIDIFY"); so.thickness = epaisseur; so.offset = 0
     bv = o.modifiers.new("b", "BEVEL"); bv.width = epaisseur * 0.35; bv.segments = 2
     return o
+
+
+def detailler(m, echelle=200.0, force=0.25, distance=0.004, cuir=False):
+    """Ajoute une 2e couche de micro-relief (pores, grain du cuir, fibres) par-dessus le relief existant,
+    et une variation de teinte fine : double la densité de détails sans effacer ce qui existe."""
+    nt = m.node_tree; N = Noeuds(nt); b = nt.nodes["Principled BSDF"]
+    lien = b.inputs["Normal"].links
+    prec = lien[0].from_socket if lien else None
+    tc = N.n("ShaderNodeTexCoord")
+    tx = N.n("ShaderNodeTexNoise", in_Scale=echelle, in_Detail=8.0, in_Roughness=0.7); N.l(tc.outputs["Object"], tx.inputs["Vector"])
+    h = tx.outputs["Fac"]
+    if cuir:  # grain de cuir : cellules + plis fins
+        vo = N.n("ShaderNodeTexVoronoi", in_Scale=echelle * 0.6, feature="DISTANCE_TO_EDGE"); N.l(tc.outputs["Object"], vo.inputs["Vector"])
+        h = N.math("ADD", N.math("MULTIPLY", h, 0.5), N.smooth(vo.outputs["Distance"], 0.0, 0.08))
+    bp = N.n("ShaderNodeBump", in_Strength=force, in_Distance=distance)
+    N.l(h, bp.inputs["Height"])
+    if prec is not None:
+        N.l(prec, bp.inputs["Normal"])
+    N.l(bp.outputs["Normal"], b.inputs["Normal"])
+    # rugosité qui varie avec le grain (reflets moins uniformes)
+    r0 = b.inputs["Roughness"].default_value
+    if not b.inputs["Roughness"].links:
+        N.l(N.mix(h, (r0 * 0.85,) * 3, (min(1, r0 * 1.15),) * 3), b.inputs["Roughness"])
+    return m
