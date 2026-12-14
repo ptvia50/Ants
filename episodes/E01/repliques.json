@@ -1,0 +1,469 @@
+[
+ {
+  "i": 0,
+  "plan": "1.2",
+  "perso": "ANTS",
+  "texte": "Ce soir, je vais voler. Une seule fois. Après, plus jamais.",
+  "fichier": "/home/user/work/E01/voix/00_1.2_ANTS.wav",
+  "duree": 2.85
+ },
+ {
+  "i": 1,
+  "plan": "1.3",
+  "perso": "ZURI",
+  "texte": "Tu sais que tu parles toute seule ?",
+  "fichier": "/home/user/work/E01/voix/01_1.3_ZURI.wav",
+  "duree": 1.62
+ },
+ {
+  "i": 2,
+  "plan": "1.3",
+  "perso": "ANTS",
+  "texte": "Je parle au ciel.",
+  "fichier": "/home/user/work/E01/voix/02_1.3_ANTS.wav",
+  "duree": 1.02
+ },
+ {
+  "i": 3,
+  "plan": "1.3",
+  "perso": "ZURI",
+  "texte": "Le ciel trouve que tu en fais trop. Viens te préparer.",
+  "fichier": "/home/user/work/E01/voix/03_1.3_ZURI.wav",
+  "duree": 2.56
+ },
+ {
+  "i": 4,
+  "plan": "2.3",
+  "perso": "MIKA",
+  "texte": "Quarante-trois. Quarante-quatre… Quarante-cinq princesses, rien que dans ce nid. On va se marcher sur les ailes.",
+  "fichier": "/home/user/work/E01/voix/04_2.3_MIKA.wav",
+  "duree": 4.94
+ },
+ {
+  "i": 5,
+  "plan": "2.3",
+  "perso": "ZURI",
+  "texte": "Mika. C'est la plus belle nuit de notre vie. Respire.",
+  "fichier": "/home/user/work/E01/voix/05_2.3_ZURI.wav",
+  "duree": 3.29
+ },
+ {
+  "i": 6,
+  "plan": "2.3",
+  "perso": "MIKA",
+  "texte": "Je respire. Je respire en comptant. C'est plus efficace.",
+  "fichier": "/home/user/work/E01/voix/06_2.3_MIKA.wav",
+  "duree": 2.67
+ },
+ {
+  "i": 7,
+  "plan": "2.4",
+  "perso": "ZURI",
+  "texte": "Moi, ce soir, je rencontre quelqu'un. Quelqu'un qui sent… je ne sais pas. Qui sent l'aventure.",
+  "fichier": "/home/user/work/E01/voix/07_2.4_ZURI.wav",
+  "duree": 5.29
+ },
+ {
+  "i": 8,
+  "plan": "2.4",
+  "perso": "ANTS",
+  "texte": "L'aventure, ça sent quoi ?",
+  "fichier": "/home/user/work/E01/voix/08_2.4_ANTS.wav",
+  "duree": 1.19
+ },
+ {
+  "i": 9,
+  "plan": "2.4",
+  "perso": "ZURI",
+  "texte": "Pas comme ici. C'est tout ce que je demande.",
+  "fichier": "/home/user/work/E01/voix/09_2.4_ZURI.wav",
+  "duree": 2.23
+ },
+ {
+  "i": 10,
+  "plan": "2.6",
+  "perso": "MIKA",
+  "texte": "Troisième mur. En une minute.",
+  "fichier": "/home/user/work/E01/voix/10_2.6_MIKA.wav",
+  "duree": 1.31
+ },
+ {
+  "i": 11,
+  "plan": "2.6",
+  "perso": "ANTS",
+  "texte": "Ils sont tous comme ça, les garçons ?",
+  "fichier": "/home/user/work/E01/voix/11_2.6_ANTS.wav",
+  "duree": 1.65
+ },
+ {
+  "i": 12,
+  "plan": "2.7",
+  "perso": "GARDIENNE",
+  "texte": "Ils ne sont pas faits pour marcher. Ils sont faits pour voler. Une fois.",
+  "fichier": "/home/user/work/E01/voix/12_2.7_GARDIENNE.wav",
+  "duree": 3.99
+ },
+ {
+  "i": 13,
+  "plan": "2.8",
+  "perso": "ANTS",
+  "texte": "Pourquoi on vole ? On a tout, ici.",
+  "fichier": "/home/user/work/E01/voix/13_2.8_ANTS.wav",
+  "duree": 1.53
+ },
+ {
+  "i": 14,
+  "plan": "2.8",
+  "perso": "GARDIENNE",
+  "texte": "Justement. Ici, tout le monde a la même odeur. Là-haut, cette nuit, il y aura des garçons de toutes les cités du verger.",
+  "fichier": "/home/user/work/E01/voix/14_2.8_GARDIENNE.wav",
+  "duree": 8.06
+ },
+ {
+  "i": 15,
+  "plan": "2.9",
+  "perso": "GARDIENNE",
+  "texte": "Une nouvelle cité commence par une rencontre avec quelqu'un d'ailleurs.",
+  "fichier": "/home/user/work/E01/voix/15_2.9_GARDIENNE.wav",
+  "duree": 3.55
+ },
+ {
+  "i": 16,
+  "plan": "2.10",
+  "perso": "ZURI",
+  "texte": "Quelqu'un d'ailleurs. Tu as entendu ? L'aventure !",
+  "fichier": "/home/user/work/E01/voix/16_2.10_ZURI.wav",
+  "duree": 3.19
+ },
+ {
+  "i": 17,
+  "plan": "2.10",
+  "perso": "MIKA",
+  "texte": "J'ai surtout entendu « toutes les cités ». Ça fait beaucoup d'inconnus.",
+  "fichier": "/home/user/work/E01/voix/17_2.10_MIKA.wav",
+  "duree": 2.88
+ },
+ {
+  "i": 18,
+  "plan": "3.2",
+  "perso": "ANTS",
+  "texte": "Ils partent sans nous ?",
+  "fichier": "/home/user/work/E01/voix/18_3.2_ANTS.wav",
+  "duree": 0.99
+ },
+ {
+  "i": 19,
+  "plan": "3.2",
+  "perso": "GARDIENNE",
+  "texte": "Ils partent toujours les premiers. Vous, ce sera dans quelques nuits, après la pluie.",
+  "fichier": "/home/user/work/E01/voix/19_3.2_GARDIENNE.wav",
+  "duree": 4.9
+ },
+ {
+  "i": 20,
+  "plan": "3.2",
+  "perso": "ANTS",
+  "texte": "Et après le vol, ils reviennent ?",
+  "fichier": "/home/user/work/E01/voix/20_3.2_ANTS.wav",
+  "duree": 1.47
+ },
+ {
+  "i": 21,
+  "plan": "3.3",
+  "perso": "GARDIENNE",
+  "texte": "Les garçons ne travaillent pas. Ils ne reviennent pas. Ils volent, et après, ils meurent.",
+  "fichier": "/home/user/work/E01/voix/21_3.3_GARDIENNE.wav",
+  "duree": 5.55
+ },
+ {
+  "i": 22,
+  "plan": "3.5",
+  "perso": "ANTS",
+  "texte": "Et nous ?",
+  "fichier": "/home/user/work/E01/voix/22_3.5_ANTS.wav",
+  "duree": 0.48
+ },
+ {
+  "i": 23,
+  "plan": "3.5",
+  "perso": "GARDIENNE",
+  "texte": "Vous, vous perdrez vos ailes. Vous vous enfermerez dans le noir. Et vous ne sortirez plus jamais.",
+  "fichier": "/home/user/work/E01/voix/23_3.5_GARDIENNE.wav",
+  "duree": 5.28
+ },
+ {
+  "i": 24,
+  "plan": "3.6",
+  "perso": "GARDIENNE",
+  "texte": "Et souviens-toi d'une chose, petite : à la fin, une cité n'a qu'une reine.",
+  "fichier": "/home/user/work/E01/voix/24_3.6_GARDIENNE.wav",
+  "duree": 4.64
+ },
+ {
+  "i": 25,
+  "plan": "3.6",
+  "perso": "ANTS",
+  "texte": "Pourquoi vous me dites ça, à moi ?",
+  "fichier": "/home/user/work/E01/voix/25_3.6_ANTS.wav",
+  "duree": 1.35
+ },
+ {
+  "i": 26,
+  "plan": "3.6",
+  "perso": "GARDIENNE",
+  "texte": "Parce que toi, tu poses des questions.",
+  "fichier": "/home/user/work/E01/voix/26_3.6_GARDIENNE.wav",
+  "duree": 2.03
+ },
+ {
+  "i": 27,
+  "plan": "4.3",
+  "perso": "MIKA",
+  "texte": "On n'a jamais volé. Personne ne nous a appris. Statistiquement…",
+  "fichier": "/home/user/work/E01/voix/27_4.3_MIKA.wav",
+  "duree": 2.76
+ },
+ {
+  "i": 28,
+  "plan": "4.3",
+  "perso": "ANTS",
+  "texte": "Mika. Personne n'apprend. On saute.",
+  "fichier": "/home/user/work/E01/voix/28_4.3_ANTS.wav",
+  "duree": 1.61
+ },
+ {
+  "i": 29,
+  "plan": "4.5",
+  "perso": "ANTS",
+  "texte": "Zuri ! Mika ! On vole ! Regardez, en bas, le petit arbre tout seul !",
+  "fichier": "/home/user/work/E01/voix/29_4.5_ANTS.wav",
+  "duree": 3.47
+ },
+ {
+  "i": 30,
+  "plan": "4.6",
+  "perso": "ZURI",
+  "texte": "Je ne regarde pas en bas ! Je regarde à droite !",
+  "fichier": "/home/user/work/E01/voix/30_4.6_ZURI.wav",
+  "duree": 2.43
+ },
+ {
+  "i": 31,
+  "plan": "4.6",
+  "perso": "ZURI",
+  "texte": "Il sent… le citron et la pluie. Il sent l'ailleurs.",
+  "fichier": "/home/user/work/E01/voix/31_4.6_ZURI.wav",
+  "duree": 2.69
+ },
+ {
+  "i": 32,
+  "plan": "4.7",
+  "perso": "ANTS",
+  "texte": "Zuri, reste avec nous !",
+  "fichier": "/home/user/work/E01/voix/32_4.7_ANTS.wav",
+  "duree": 1.2
+ },
+ {
+  "i": 33,
+  "plan": "4.7",
+  "perso": "ZURI",
+  "texte": "Je vous retrouve ! Promis !",
+  "fichier": "/home/user/work/E01/voix/33_4.7_ZURI.wav",
+  "duree": 1.63
+ },
+ {
+  "i": 34,
+  "plan": "4.9",
+  "perso": "MIKA",
+  "texte": "Elle est si près… On peut la toucher.",
+  "fichier": "/home/user/work/E01/voix/34_4.9_MIKA.wav",
+  "duree": 1.28
+ },
+ {
+  "i": 35,
+  "plan": "4.10",
+  "perso": "ANTS",
+  "texte": "Mika ! La lune ne bouge pas ! Elle bourdonne ! Ce n'est pas la lune !",
+  "fichier": "/home/user/work/E01/voix/35_4.10_ANTS.wav",
+  "duree": 2.96
+ },
+ {
+  "i": 36,
+  "plan": "4.13",
+  "perso": "MIKA",
+  "texte": "Qu'est-ce que… c'était quoi, ça ?",
+  "fichier": "/home/user/work/E01/voix/36_4.13_MIKA.wav",
+  "duree": 1.1
+ },
+ {
+  "i": 37,
+  "plan": "4.13",
+  "perso": "ANTS",
+  "texte": "Un piège. Tiens-toi à moi. Toute la nuit.",
+  "fichier": "/home/user/work/E01/voix/37_4.13_ANTS.wav",
+  "duree": 1.83
+ },
+ {
+  "i": 38,
+  "plan": "5.2",
+  "perso": "ZURI",
+  "texte": "Il n'a même pas rappelé.",
+  "fichier": "/home/user/work/E01/voix/38_5.2_ZURI.wav",
+  "duree": 1.16,
+  "pause_avant": 1.5
+ },
+ {
+  "i": 39,
+  "plan": "5.2",
+  "perso": "ZURI",
+  "texte": "Il était drôle, pourtant. Il faisait des loopings.",
+  "fichier": "/home/user/work/E01/voix/39_5.2_ZURI.wav",
+  "duree": 2.71,
+  "pause_avant": 1.0
+ },
+ {
+  "i": 40,
+  "plan": "5.4",
+  "perso": "ANTS",
+  "texte": "Une seule fois. Je l'avais dit.",
+  "fichier": "/home/user/work/E01/voix/40_5.4_ANTS.wav",
+  "duree": 1.4
+ },
+ {
+  "i": 41,
+  "plan": "6.2",
+  "perso": "ANTS",
+  "texte": "Vous m'avez retrouvée !",
+  "fichier": "/home/user/work/E01/voix/41_6.2_ANTS.wav",
+  "duree": 1.04
+ },
+ {
+  "i": 42,
+  "plan": "6.2",
+  "perso": "MIKA",
+  "texte": "Ton odeur. On l'a suivie depuis l'herbe. Trois cent douze brins.",
+  "fichier": "/home/user/work/E01/voix/42_6.2_MIKA.wav",
+  "duree": 2.86
+ },
+ {
+  "i": 43,
+  "plan": "6.2",
+  "perso": "ZURI",
+  "texte": "J'ai raté la gauche. Ne dis rien.",
+  "fichier": "/home/user/work/E01/voix/43_6.2_ZURI.wav",
+  "duree": 2.14
+ },
+ {
+  "i": 44,
+  "plan": "6.2",
+  "perso": "ANTS",
+  "texte": "Je ne dis rien.",
+  "fichier": "/home/user/work/E01/voix/44_6.2_ANTS.wav",
+  "duree": 0.85
+ },
+ {
+  "i": 45,
+  "plan": "6.2",
+  "perso": "ZURI",
+  "texte": "Tu le penses très fort.",
+  "fichier": "/home/user/work/E01/voix/45_6.2_ZURI.wav",
+  "duree": 1.19
+ },
+ {
+  "i": 46,
+  "plan": "6.4",
+  "perso": "ANTS",
+  "texte": "On ne retourne pas là-bas. On commence ici. Toutes les trois.",
+  "fichier": "/home/user/work/E01/voix/46_6.4_ANTS.wav",
+  "duree": 2.8
+ },
+ {
+  "i": 47,
+  "plan": "6.4",
+  "perso": "ANTS",
+  "texte": "Zuri, tire en dessous. Mika, cale-toi là.",
+  "fichier": "/home/user/work/E01/voix/47_6.4_ANTS.wav",
+  "duree": 2.02
+ },
+ {
+  "i": 48,
+  "plan": "6.4",
+  "perso": "ZURI",
+  "texte": "Elle est en bois, cette feuille !",
+  "fichier": "/home/user/work/E01/voix/48_6.4_ZURI.wav",
+  "duree": 1.62
+ },
+ {
+  "i": 49,
+  "plan": "6.5",
+  "perso": "ZURI",
+  "texte": "Ils sont minuscules…",
+  "fichier": "/home/user/work/E01/voix/49_6.5_ZURI.wav",
+  "duree": 1.06
+ },
+ {
+  "i": 50,
+  "plan": "6.5",
+  "perso": "MIKA",
+  "texte": "Trente jours. Sans manger. Sans sortir. Statistiquement…",
+  "fichier": "/home/user/work/E01/voix/50_6.5_MIKA.wav",
+  "duree": 2.6
+ },
+ {
+  "i": 51,
+  "plan": "6.5",
+  "perso": "ZURI",
+  "texte": "Mika.",
+  "fichier": "/home/user/work/E01/voix/51_6.5_ZURI.wav",
+  "duree": 0.47
+ },
+ {
+  "i": 52,
+  "plan": "6.5",
+  "perso": "MIKA",
+  "texte": "… c'est faisable. C'est faisable.",
+  "fichier": "/home/user/work/E01/voix/52_6.5_MIKA.wav",
+  "duree": 1.3
+ },
+ {
+  "i": 53,
+  "plan": "7.3",
+  "perso": "GARDIENNE",
+  "texte": "À la fin, une cité n'a qu'une reine.",
+  "fichier": "/home/user/work/E01/voix/53_7.3_GARDIENNE.wav",
+  "duree": 2.57,
+  "reverb": true
+ },
+ {
+  "i": 54,
+  "plan": "8.1",
+  "perso": "NARRATION",
+  "texte": "La minute du vrai !",
+  "fichier": "/home/user/work/E01/voix/54_8.1_NARRATION.wav",
+  "duree": 0.82
+ },
+ {
+  "i": 55,
+  "plan": "8.1",
+  "perso": "NARRATION",
+  "texte": "Chez les fourmis, les garçons ne travaillent jamais. Ils vivent pour un seul vol, puis meurent. Vrai !",
+  "fichier": "/home/user/work/E01/voix/55_8.1_NARRATION.wav",
+  "duree": 7.23
+ },
+ {
+  "i": 56,
+  "plan": "8.1",
+  "perso": "NARRATION",
+  "texte": "Les garçons s'envolent quelques jours avant les princesses de leur nid. Vrai ! Sans doute pour rencontrer d'autres colonies.",
+  "fichier": "/home/user/work/E01/voix/56_8.1_NARRATION.wav",
+  "duree": 7.75
+ },
+ {
+  "i": 57,
+  "plan": "8.1",
+  "perso": "NARRATION",
+  "texte": "Les fourmis parlent ? Liberté du scénario ! Les vraies tisserandes se parlent avec des odeurs.",
+  "fichier": "/home/user/work/E01/voix/57_8.1_NARRATION.wav",
+  "duree": 4.76
+ }
+]
