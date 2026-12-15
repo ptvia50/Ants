@@ -155,7 +155,12 @@ def reglages(sc, res=(640, 360), samples=int(os.environ.get("SAMPLES", 16))):
 if __name__ == "__main__":
     a = sys.argv[1:]
     sc, rig = construire()
-    animer(sc, rig)
+    PLAN = os.environ.get("PLAN", "p001")
+    if PLAN == "p002":
+        import poses
+        animer(sc, rig)  # même balancement jusqu'à 5 s, pour la continuité de position
+        poses.pose_p002(rig, f0=8 * FPS, fps=FPS)  # 8–12 s : Mika crie, Ants se reprend
+        SORTIE = SORTIE.replace("P001", "P002")
     camera(sc, rig)
     reglages(sc)
     os.makedirs(SORTIE, exist_ok=True)
@@ -166,7 +171,7 @@ if __name__ == "__main__":
     if "--anim" in a:
         i = a.index("--anim")
         sc.frame_start, sc.frame_end = int(a[i + 1]), int(a[i + 2])
-        sc.render.filepath = os.path.join(SORTIE, "frames", "f_")
+        sc.render.filepath = os.path.join(SORTIE if PLAN == "p001" else SORTIE.replace("P001", "P002"), "frames", "f_")
         bpy.ops.render.render(animation=True)
     if "--blend" in a:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SORTIE, "P001_pilote.blend"))
