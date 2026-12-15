@@ -1266,8 +1266,8 @@ def pose_reference(rig):
     # bras bas : main gauche posée sur le rabat de la sacoche, main droite sur la hanche
     bpy.data.objects["pole_coude_bas.L"].location = (0.9, 0.5, 1.0)
     bpy.data.objects["pole_coude_bas.R"].location = (-0.9, 0.5, 1.0)
-    orienter_main(rig, "L", (0.36, -0.3, 1.2), (0.1, -0.55, -0.83), (-0.2, -0.75, 0.6), paire="_bas")
-    courber_doigts(rig, "L", 25, 15, paire="_bas")
+    orienter_main(rig, "L", (0.3, -0.27, 1.33), (0.05, -0.75, -0.35), (0.1, -0.35, -1.0), paire="_bas")
+    courber_doigts(rig, "L", 30, 10, etalement=6, paire="_bas")
     orienter_main(rig, "R", (-0.36, -0.12, 1.15), (0.55, -0.6, -0.55), (0.75, 0.2, 0.55), paire="_bas")
     courber_doigts(rig, "R", 35, 20, paire="_bas")
     expression(rig, "joie")
