@@ -50,15 +50,16 @@ def pose_p001(rig=None):
         X.courber_doigts(rig, cote, 55, 35, etalement=6)
         # mains basses : tendues vers la branche, doigts écartés
         pole_local(rig, f"pole_coude_bas.{cote}", (0.9 * s, 0.5, 1.3))
-        main_locale(rig, cote, (0.42 * s, -0.3, 0.78), (0.25 * s, -0.25, -1.0), (-0.35 * s, -0.9, 0.0), paire="_bas")
-        X.courber_doigts(rig, cote, 12, 5, etalement=14, paire="_bas")
+        main_locale(rig, cote, (0.5 * s, -0.42, 0.68), (0.3 * s, -0.35, -1.0), (-0.3 * s, -0.95, 0.1), paire="_bas")
+        X.courber_doigts(rig, cote, 8, 0, etalement=18, paire="_bas")
         # jambes qui pendent, pointes de pied vers le bas, légèrement décalées
-        rot(rig, "cuisse." + cote, X.E(-8 if s > 0 else 6, 0, 0))
-        rot(rig, "tibia." + cote, X.E(12 if s > 0 else 4, 0, 0))
-        rot(rig, "pied." + cote, X.E(-35, 0, 0))
+        rot(rig, "cuisse." + cote, X.E(-22 if s > 0 else 4, 0, 4 * s))  # une jambe repliée, l'autre pend
+        rot(rig, "tibia." + cote, X.E(38 if s > 0 else 6, 0, 0))
+        rot(rig, "pied." + cote, X.E(-50 if s > 0 else -40, 0, 0))
         rot(rig, "antenne1." + cote, X.E(-12, 6 * s, 0))
         rot(rig, "antenne2." + cote, X.E(-10, 0, 0))
     rot(rig, "cape", X.E(4, 0, 0))
+    rot(rig, "racine", X.E(0, 4, 0))  # léger balancement
     X.expression(rig, "peur")
     bpy.context.view_layer.update()
     return rig
@@ -92,6 +93,6 @@ if __name__ == "__main__":
         Mw = rig.matrix_world
         bpy.ops.mesh.primitive_cube_add(size=1)
         b = bpy.context.object; b.name = "temoin_feuille"
-        b.scale = (0.75, 0.25, 0.008); b.location = Mw @ Vector((0, -0.45, 2.44))
+        b.scale = (0.8, 0.5, 0.006); b.location = Mw @ Vector((0, 0.02, 2.42))  # bord avant en y ≈ -0,58 (modèle)
         m = bpy.data.materials.new("temoin"); m.diffuse_color = (0.1, 0.4, 0.05, 1); b.data.materials.append(m)
         livrer.apercu(a[a.index("--apercu") + 1], vue=a[a.index("--vue") + 1] if "--vue" in a else "trois_quarts")
