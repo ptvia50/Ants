@@ -31,15 +31,15 @@ MINUTAGE = {
 # tailles tranchées dans la liaison (H)
 TAILLES = {
     "Ants": 1.00, "Zuri": 1.35, "SoeurMoqueuse": 1.35, "SoeurDouce": 1.35,
-    "Gardienne": 1.25, "GarconA": 1.12, "GarconB": 1.12, "Princesse": 1.35,
+    "Gardienne": 1.25, "GarconA": 1.12, "GarconB": 1.12, "Princesse": 1.35, "PrincesseA": 1.35, "PrincesseB": 1.35,
 }
 COULEURS = {
     "Ants": "#A25935", "Zuri": "#D98A2B", "SoeurMoqueuse": "#CA7737",
     "SoeurDouce": "#E6A958", "Gardienne": "#6E5A44", "GarconA": "#2A2220",
-    "GarconB": "#2A2220", "Princesse": "#CA7737",
+    "GarconB": "#2A2220", "Princesse": "#CA7737", "PrincesseA": "#CA7737", "PrincesseB": "#E6A958",
 }
 AILES = {"Zuri": "#D8CFA8", "SoeurMoqueuse": "#E6D8B6", "SoeurDouce": "#E6D8B6",
-         "GarconA": "#CFC6A8", "GarconB": "#CFC6A8", "Princesse": "#E6D8B6"}
+         "GarconA": "#CFC6A8", "GarconB": "#CFC6A8", "Princesse": "#E6D8B6", "PrincesseA": "#E6D8B6", "PrincesseB": "#E6D8B6"}
 
 # BLD-12 V3 (repère : origine au milieu du bord proche, X le long de la nervure, Y vers Ants)
 PENTE = math.radians(-8)
@@ -49,6 +49,9 @@ BRANCHE_BASSE = (Vector((0, 0, -1.62)), 0.44)
 PIEDS_PRINCESSES = [(-1.72222, -1.5), (-0.37778, -1.5), (0.96667, -1.5)]
 TRAJET_MALE = [(-1.94444, 0.53333), (2.16667, 0.53333), (3.1, -0.02222)]
 SORTIE_NID = Vector((4, 0, 0))
+EXT = ['SET_Nid', 'SET_Sortie', 'SET_Nid_fond', 'SET_Nid_reperes', 'SET_Nid_lumieres', 'SET_Nid_cameras']
+# noms des collections livrées par les chantiers A et C
+NOMS_LIVRES = {"SoeurMoqueuse": "Moqueuse", "SoeurDouce": "Douce"}
 
 
 def hexa(h, a=1.0):
@@ -88,22 +91,26 @@ def collection(nom, parent):
 
 
 # ------------------------------------------------------------------ assets livrés ou proxys
+_CACHE = {}
+
+
 def asset_livre(sous_dossier, nom_coll):
-    """Cherche un .blend livré contenant la collection nom_coll ; renvoie la collection liée ou None."""
+    """Cherche (récursivement) un .blend livré contenant la collection nom_coll ;
+    renvoie la collection liée, ou None si le chantier ne l'a pas encore livrée."""
+    if nom_coll in _CACHE:
+        return _CACHE[nom_coll]
     d = os.path.join(ASSETS, sous_dossier)
-    if not os.path.isdir(d):
-        return None
-    for f in sorted(os.listdir(d)):
-        if not f.endswith(".blend"):
-            continue
-        chemin = os.path.join(d, f)
-        with bpy.data.libraries.load(chemin, link=True) as (src, dst):
-            if nom_coll in src.collections:
-                dst.collections = [nom_coll]
-        for c in bpy.data.collections:
-            if c.name == nom_coll and c.library:
-                return c
-    return None
+    trouve = None
+    for racine, _, fichiers in sorted(os.walk(d)) if os.path.isdir(d) else []:
+        for f in sorted(fichiers):
+            if not f.endswith(".blend") or trouve:
+                continue
+            with bpy.data.libraries.load(os.path.join(racine, f), link=True) as (src, dst):
+                if nom_coll in src.collections:
+                    dst.collections = [nom_coll]
+            trouve = next((c for c in bpy.data.collections if c.name == nom_coll and c.library), None)
+    _CACHE[nom_coll] = trouve
+    return trouve
 
 
 def instance(coll_src, coll_dst, nom, loc, rot=(0, 0, 0), ech=1.0):
@@ -172,10 +179,36 @@ def proxy_perso(nom, coll, loc, rot_z=0.0, ailes=None, suspendu=False):
 
 
 def perso(nom, coll, loc, rot_z=0.0, **kw):
-    livre = asset_livre("A_ants" if nom == "Ants" else "C_persos", "CHR_" + nom)
+    nom_livre = "CHR_" + NOMS_LIVRES.get(nom, nom)
+    livre = asset_livre("A_ants" if nom == "Ants" else "C_persos", nom_livre)
     if livre:
-        return instance(livre, coll, "CHR_" + nom, loc, (0, 0, rot_z))
+        return instance(livre, coll, nom_livre, loc, (0, 0, rot_z))
     return proxy_perso(nom, coll, loc, rot_z, **kw)
+
+
+# ------------------------------------------------------------------ décors livrés (chantier B)
+def lier_set(sc, fichier, colls, monde_nom, camera_nom=None):
+    """Lie dans la scène du plan les sous-collections voulues d'un décor livré, son monde,
+    et prend sa caméra comme point de départ. Renvoie True si le décor est livré."""
+    chemin = os.path.join(ASSETS, "B_decors", fichier)
+    if not os.path.exists(chemin):
+        return False
+    with bpy.data.libraries.load(chemin, link=True) as (src, dst):
+        dst.collections = [c for c in colls if c in src.collections]
+        dst.worlds = [monde_nom] if monde_nom in src.worlds else []
+    for c in dst.collections:
+        if c.name not in sc.collection.children:
+            sc.collection.children.link(c)
+    if dst.worlds:
+        sc.world = dst.worlds[0]
+    if camera_nom and camera_nom in bpy.data.objects:
+        sc.camera = bpy.data.objects[camera_nom]
+    return True
+
+
+def repere(nom, defaut):
+    o = bpy.data.objects.get(nom)
+    return o.matrix_world.translation.copy() if o else Vector(defaut)
 
 
 # ------------------------------------------------------------------ décors (proxys)
@@ -338,6 +371,10 @@ def scene_plan(nom):
     sc.cycles.use_denoising = True
     sc.render.resolution_x, sc.render.resolution_y = 640, 360
     sc.view_settings.view_transform = "AgX"
+    try:
+        sc.view_settings.look = "AgX - Punchy"
+    except TypeError:
+        pass
     coll = collection(nom, sc.collection)
     return sc, coll
 
@@ -347,43 +384,51 @@ def P001():
     """0–8 s : Ants suspendue sous le bord de la feuille par ses 2 mains hautes, bâton au dos ;
     bras bas tendus vers la branche basse hors de portée. Titre seul de 5 à 8 s."""
     sc, c = scene_plan("P001")
-    feuille(c)
+    livre = lier_set(sc, "SET_Feuille.blend", ['SET_Feuille_heros', 'SET_Feuille_branches', 'SET_Feuille_fond', 'SET_Feuille_reperes', 'SET_Feuille_lumieres', 'SET_Feuille_cameras'], "ciel_jour", "CAM_P001")
+    if not livre:
+        feuille(c)
     perso("Ants", c, (0, 0.06, -1.06), suspendu=True)
-    camera(sc, c, (1.0, 5.5, -2.3), (0, 0, -0.6), 40)
-    monde(sc, "#8FB8C8", "#2F5A3A", 0.8)
-    soleil(c, "SOL_jour", (50, 10, 30), "#FFF1D6", 3.0)
+    if not livre: camera(sc, c, (1.0, 5.5, -2.3), (0, 0, -0.6), 40)
+    if not livre: monde(sc, "#8FB8C8", "#2F5A3A", 0.8)
+    if not livre: soleil(c, "SOL_jour", (50, 10, 30), "#FFF1D6", 3.0)
     return sc
 
 
 def P002():
     """8–20 s : Ants au début puis feuille seule (souvenir, bascule vers la nuit). Mika hors champ."""
     sc, c = scene_plan("P002")
-    feuille(c)
+    livre = lier_set(sc, "SET_Feuille.blend", ['SET_Feuille_heros', 'SET_Feuille_branches', 'SET_Feuille_fond', 'SET_Feuille_reperes', 'SET_Feuille_lumieres', 'SET_Feuille_cameras'], "ciel_jour", "CAM_P002")
+    if not livre:
+        feuille(c)
     perso("Ants", c, (0, 0.06, -1.06), suspendu=True)
-    camera(sc, c, (6, 14, 1.5), (0, -4, -0.5), 35)
-    monde(sc, "#102842", "#174844", 0.5)
-    soleil(c, "SOL_lune", (60, 0, -40), "#BFD4FF", 0.6)
+    if not livre: camera(sc, c, (6, 14, 1.5), (0, -4, -0.5), 35)
+    if not livre: monde(sc, "#102842", "#174844", 0.5)
+    if not livre: soleil(c, "SOL_lune", (60, 0, -40), "#BFD4FF", 0.6)
     return sc
 
 
 def P003():
     """20–45 s : Zuri et les deux sœurs dans la loge (A, Z, B)."""
     sc, c = scene_plan("P003")
-    nid_loge(c)
+    livre = lier_set(sc, "SET_Nid.blend", ['SET_Loge', 'SET_Nid_coupe', 'SET_Nid_fond', 'SET_Nid_reperes', 'SET_Nid_lumieres', 'SET_Nid_cameras'], "ciel_crepuscule", "CAM_P003")
+    if not livre:
+        nid_loge(c)
     noms = ("SoeurMoqueuse", "Zuri", "SoeurDouce")
     for nm, (x, z) in zip(noms, PIEDS_PRINCESSES):
         perso(nm, c, (x, 0, z), ailes="repliees")
-    camera(sc, c, (-0.38, -7.5, -0.4), (-0.38, 0, -0.6), 35)
-    monde(sc, "#1A2A24", "#0E1A16", 0.3)
-    zone(c, "ZONE_chaude", (-1.5, -3, 1.2), "#FFD9A0", 120, 2.5)
-    zone(c, "ZONE_sortie", (3.5, -1, 0.3), "#8FB8C8", 40, 1.5)
+    if not livre: camera(sc, c, (-0.38, -7.5, -0.4), (-0.38, 0, -0.6), 35)
+    if not livre: monde(sc, "#1A2A24", "#0E1A16", 0.3)
+    if not livre: zone(c, "ZONE_chaude", (-1.5, -3, 1.2), "#FFD9A0", 120, 2.5)
+    if not livre: zone(c, "ZONE_sortie", (3.5, -1, 0.3), "#8FB8C8", 40, 1.5)
     return sc
 
 
 def P004():
     """45–70 s : la Gardienne et les garçons du nid, ailes repliées ; un garçon passe au-dessus du groupe."""
     sc, c = scene_plan("P004")
-    nid_loge(c)
+    livre = lier_set(sc, "SET_Nid.blend", ['SET_Loge', 'SET_Nid_coupe', 'SET_Nid_fond', 'SET_Nid_reperes', 'SET_Nid_lumieres', 'SET_Nid_cameras'], "ciel_crepuscule", "CAM_P004")
+    if not livre:
+        nid_loge(c)
     perso("Gardienne", c, (-1.9, -0.3, -1.5))
     perso("GarconA", c, (-0.8, 0.4, -1.5), ailes="repliees")
     g = perso("GarconB", c, (TRAJET_MALE[0][0], 0.2, TRAJET_MALE[0][1] - 0.56), ailes="repliees")
@@ -394,45 +439,58 @@ def P004():
     for fr, (x, z) in zip(t, TRAJET_MALE):
         g.location = (x, 0.2, z - 0.56)
         g.keyframe_insert("location", frame=fr)
-    camera(sc, c, (0.0, -7.5, -0.2), (0.0, 0, -0.4), 32)
-    monde(sc, "#1A2A24", "#0E1A16", 0.3)
-    zone(c, "ZONE_chaude", (-1.5, -3, 1.2), "#FFD9A0", 120, 2.5)
-    zone(c, "ZONE_sortie", (3.5, -1, 0.3), "#8FB8C8", 40, 1.5)
+    if not livre: camera(sc, c, (0.0, -7.5, -0.2), (0.0, 0, -0.4), 32)
+    if not livre: monde(sc, "#1A2A24", "#0E1A16", 0.3)
+    if not livre: zone(c, "ZONE_chaude", (-1.5, -3, 1.2), "#FFD9A0", 120, 2.5)
+    if not livre: zone(c, "ZONE_sortie", (3.5, -1, 0.3), "#8FB8C8", 40, 1.5)
     return sc
+
+
+def piste(t):
+    """Point du dessus de la piste, t = 0 à la sortie du nid, t = 1 au bord du saut (BORD_SAUT)."""
+    p0 = repere("SORTIE_CENTRE", (4, 0, 0)) + Vector((0.6, 0, -0.75))
+    p1 = repere("BORD_SAUT", (14.5, 1.6, -0.45))
+    return p0.lerp(p1, t)
+
+
+def cap_piste():
+    d = repere("BORD_SAUT", (14.5, 1.6, -0.45)) - repere("SORTIE_CENTRE", (4, 0, 0))
+    return math.atan2(d.y, d.x) - math.pi / 2  # le personnage regarde vers le bout de la piste
 
 
 def P005():
     """70–95 s : dehors, crépuscule après la pluie ; Zuri et Sœur douce devant les princesses ailées."""
     sc, c = scene_plan("P005")
-    piste_exterieure(c)
-    perso("Zuri", c, (7.5, -0.15, -1.5), rot_z=0.2, ailes="ouvertes")
-    perso("SoeurDouce", c, (6.6, 0.2, -1.5), rot_z=0.2, ailes="ouvertes")
-    # branche Ø 0,9 H : file indienne derrière Zuri sur la piste, le reste sur l'enveloppe du nid
-    for i in range(8):
-        perso("Princesse", c, (8.6 + i * 1.1, 0.05, -1.5), rot_z=0.15 * (i % 3), ailes="ouvertes")
-    for i in range(16):
-        a = math.radians(-50 + (i % 8) * 12)
-        r = 1 + 0.08 * (i // 8)
-        x = -16 + 20 * r * math.cos(a) * 0.98
-        z = 7.5 * r * math.sin(a) * 0.98
-        perso("Princesse", c, (x, 1.5 + (i // 8) * 2.5, z), rot_z=0.2, ailes="ouvertes")
-    camera(sc, c, (9.5, -8, -0.4), (8.5, 0, -0.6), 35)
-    monde(sc, "#102842", "#B57D80", 0.6)
-    soleil(c, "SOL_crepuscule", (80, 0, 60), "#B57D80", 1.2)
-    zone(c, "ZONE_lampe", (14, 12, 6), "#FFF2BA", 200, 4)
+    livre = lier_set(sc, "SET_Nid.blend", EXT, "ciel_crepuscule", "CAM_P005")
+    if not livre:
+        piste_exterieure(c)
+    cap = cap_piste()
+    perso("Zuri", c, piste(0.55), rot_z=cap, ailes="ouvertes")
+    perso("SoeurDouce", c, piste(0.47), rot_z=cap, ailes="ouvertes")
+    # branche Ø 0,9 H : les princesses de fond en file indienne derrière elles (24 au plus)
+    for i in range(24):
+        perso("PrincesseA" if i % 2 else "PrincesseB", c, piste(0.40 - i * 0.016),
+              rot_z=cap + 0.1 * (i % 3), ailes="ouvertes")
+    if not livre:
+        camera(sc, c, (9.5, -8, -0.4), (8.5, 0, -0.6), 35)
+        monde(sc, "#102842", "#B57D80", 0.6)
+        soleil(c, "SOL_crepuscule", (80, 0, 60), "#B57D80", 1.2)
     return sc
 
 
 def P006():
     """95–100 s : la Gardienne dégage le passage ; Zuri au bord, ailes ouvertes, yeux fermés ; noir."""
     sc, c = scene_plan("P006")
-    piste_exterieure(c)
-    perso("Gardienne", c, (12.0, 0.7, -1.5), rot_z=-0.6)
-    perso("Zuri", c, (13.6, 0, -1.5), rot_z=0.3, ailes="ouvertes")
-    camera(sc, c, (16.5, -4.5, -0.6), (13.4, 0, -0.7), 40)
-    monde(sc, "#102842", "#B57D80", 0.6)
-    soleil(c, "SOL_crepuscule", (80, 0, 60), "#B57D80", 1.2)
-    zone(c, "ZONE_lampe", (20, 12, 6), "#FFF2BA", 200, 4)
+    livre = lier_set(sc, "SET_Nid.blend", EXT, "ciel_crepuscule", "CAM_P006")
+    if not livre:
+        piste_exterieure(c)
+    cap = cap_piste()
+    perso("Gardienne", c, piste(0.82) + Vector((0, 0.5, 0)), rot_z=cap + 0.9)
+    perso("Zuri", c, piste(0.97), rot_z=cap, ailes="ouvertes")
+    if not livre:
+        camera(sc, c, (16.5, -4.5, -0.6), (13.4, 0, -0.7), 40)
+        monde(sc, "#102842", "#B57D80", 0.6)
+        soleil(c, "SOL_crepuscule", (80, 0, 60), "#B57D80", 1.2)
     return sc
 
 
