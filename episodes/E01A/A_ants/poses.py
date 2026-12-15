@@ -81,13 +81,73 @@ def placer_p001(rig, prise_gauche, prise_droite):
     return abs(ecart_modele - (Vector(prise_gauche) - Vector(prise_droite)).length)
 
 
-POSES = {"p001": pose_p001}
+# ---------------------------------------------------------------- animation : clés
+def cle(rig, f):
+    """Fixe l'état complet du personnage à l'image f : os, contrôleurs (cibles IK, pôles), bouche, dents, reflets."""
+    bpy.context.view_layer.update()
+    for pb in rig.pose.bones:
+        pb.keyframe_insert("rotation_quaternion", frame=f); pb.keyframe_insert("location", frame=f)
+    for o in bpy.data.objects:
+        if o.name.startswith(("cible_main", "pole_coude")):
+            mw = o.matrix_world.copy(); o.rotation_mode = "QUATERNION"; o.matrix_world = mw
+            o.keyframe_insert("location", frame=f); o.keyframe_insert("rotation_quaternion", frame=f)
+        elif o.name in ("dents", "langue", "reflet.L", "reflet.R"):
+            o.keyframe_insert("scale", frame=f)
+    for kb in bpy.data.objects["bouche_coupe"].data.shape_keys.key_blocks[1:]:
+        kb.keyframe_insert("value", frame=f)
+    rig.pose.bones["baton"].constraints["en_main"].keyframe_insert("influence", frame=f)
+
+
+def regard(rig, gx, gz):
+    for c, s in (("L", 1), ("R", -1)):
+        b = rig.data.bones["oeil." + c]
+        f0 = (b.tail_local - b.head_local).normalized()
+        X.rot_monde(rig, "oeil." + c, f0.rotation_difference(Vector((gx - 0.035 * s, -1.0, gz)).normalized()).to_matrix())
+
+
+def pose_p002(rig=None, f0=193, fps=24):
+    """P002, 8–12 s (images f0 = 8 s … f0 + 4 s) : même accroche que P001. Mika crie hors champ « Ne lâche rien ! »
+    (en bas, côté −X / −Z) : Ants tourne la tête vers elle, passe de la peur à un air décidé et complice,
+    resserre ses mains hautes (petit regrip) et fait un petit geste de la main basse droite vers Mika.
+    La suite (12–20 s) est sans Ants. Les clés sont posées ; l'assemblage n'a qu'à régler l'image de début."""
+    rig = rig or _rig()
+    T = lambda s: f0 + round(s * fps)
+    rot = X.rot_monde
+    pose_p001(rig); cle(rig, T(0)); cle(rig, T(0.6))  # tenue : elle encaisse le cri
+    # 8,9 s : la tête part vers Mika (anticipation : un léger recul)
+    rot(rig, "tete", X.E(-25, 0, 6)); cle(rig, T(0.9))
+    # 9,5 s : tête tournée et penchée vers Mika, yeux sur elle, encore inquiète
+    rot(rig, "cou", X.E(-4, 0, -12)); rot(rig, "tete", X.E(-6, 4, -30))
+    X.expression(rig, "surprise"); regard(rig, -0.55, -0.35); cle(rig, T(1.5))
+    # 10 s : air décidé, complice ; regrip des mains hautes (les doigts s'ouvrent un peu puis se recourbent)
+    X.expression(rig, "decidee"); regard(rig, -0.5, -0.3)
+    for c in ("L", "R"):
+        X.courber_doigts(rig, c, 40, 25, etalement=6)
+    cle(rig, T(1.85))
+    for c in ("L", "R"):
+        X.courber_doigts(rig, c, 72, 45, etalement=4)
+    rot(rig, "colonne", X.E(-11, 0, -3)); cle(rig, T(2.15))
+    # 10,6–11,4 s : main basse droite vers Mika, petit geste (doigts ouverts puis pouce levé)
+    pole_local(rig, "pole_coude_bas.R", (-1.2, 0.2, 1.0))
+    main_locale(rig, "R", (-0.82, -0.62, 0.95), (-0.7, -0.4, -0.45), (0.1, -0.9, -0.4), paire="_bas")
+    X.courber_doigts(rig, "R", 10, 0, etalement=20, paire="_bas"); cle(rig, T(2.6))
+    X.courber_doigts(rig, "R", 70, -25, etalement=0, paire="_bas"); cle(rig, T(3.0))  # poing, pouce levé
+    rot(rig, "tete", X.E(-4, 6, -28)); cle(rig, T(3.4))  # petit hochement complice
+    rot(rig, "tete", X.E(-7, 4, -30)); cle(rig, T(4.0))
+    sc = bpy.context.scene; sc.render.fps = fps
+    sc.frame_start, sc.frame_end = T(0), T(4.0)
+    return rig
+
+
+POSES = {"p001": pose_p001, "p002": pose_p002}
 
 
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
     bpy.ops.wm.open_mainfile(filepath=a[a.index("--blend") + 1])
     rig = POSES[a[a.index("--pose") + 1]]()
+    if "--image" in a:
+        bpy.context.scene.frame_set(int(a[a.index("--image") + 1]))
     if "--apercu" in a:
         sys.path.insert(0, ICI)
         import livrer

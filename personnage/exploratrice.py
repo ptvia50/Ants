@@ -1179,6 +1179,7 @@ EXPRESSIONS = {
     "surprise": dict(bouche="o", inf=-70, paupiere=85, sourcil=(0.03, 0), regard=(0, 0.1)),
     "triste": dict(bouche="triste", paupiere=40, sourcil=(0.0, 14), regard=(0, -0.3)),
     "peur": dict(bouche="peur", inf=-68, paupiere=80, sourcil=(0.02, 10), regard=(0.3, 0)),
+    "decidee": dict(bouche="sourire", inf=-50, paupiere=48, sourcil=(-0.004, -9), regard=(0, 0)),  # décidée, complice
     "cligne": dict(bouche="sourire", inf=-12, paupiere=-28, sourcil=(0.0, 0), regard=(0, 0)),
 }
 
