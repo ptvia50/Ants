@@ -38,10 +38,12 @@ def pose_p001(rig=None):
     rig = rig or _rig()
     X.baton_au_dos(rig)
     rot = X.rot_monde
-    rot(rig, "tete", X.E(-14, 0, 0))  # lève les yeux vers la prise
-    rot(rig, "cou", X.E(-6, 0, 0))
-    rot(rig, "colonne", X.E(4, 0, 0))
-    rot(rig, "chapeau", X.E(-10, 0, 0)); rig.pose.bones["chapeau"].location = (0, 0.02, 0)
+    # dégagement sous le limbe (retour assemblage 15/12) : buste et tête basculés en arrière (+Y),
+    # chapeau rabattu vers la nuque, les doigts restent par-dessus le bord
+    rot(rig, "colonne", X.E(-9, 0, 0))
+    rot(rig, "cou", X.E(-8, 0, 0))
+    rot(rig, "tete", X.E(-22, 0, 0))  # lève les yeux vers la prise
+    rot(rig, "chapeau", X.E(-16, 0, 0)); rig.pose.bones["chapeau"].location = (0, 0.0, -0.02)
     for cote, s in (("L", 1), ("R", -1)):
         # mains hautes : bord de feuille, doigts par-dessus, pouce dessous (prise « bord de feuille » DA)
         p = Vector(PRISES_P001[0 if s > 0 else 1])
@@ -49,9 +51,10 @@ def pose_p001(rig=None):
         main_locale(rig, cote, p - Vector((0.03 * s, -0.05, 0.13)), (-0.15 * s, -0.25, 0.95), (0.0, 1.0, 0.15))
         X.courber_doigts(rig, cote, 55, 35, etalement=6)
         # mains basses : tendues vers la branche, doigts écartés
-        pole_local(rig, f"pole_coude_bas.{cote}", (0.9 * s, 0.5, 1.3))
-        main_locale(rig, cote, (0.5 * s, -0.42, 0.68), (0.3 * s, -0.35, -1.0), (-0.3 * s, -0.95, 0.1), paire="_bas")
-        X.courber_doigts(rig, cote, 8, 0, etalement=18, paire="_bas")
+        # mains basses : bien écartées vers l'extérieur et vers l'avant (-Y), doigts grands ouverts vers la branche
+        pole_local(rig, f"pole_coude_bas.{cote}", (1.1 * s, 0.3, 1.2))
+        main_locale(rig, cote, (0.64 * s, -0.55, 0.86), (0.45 * s, -0.45, -0.8), (-0.2 * s, -0.95, 0.25), paire="_bas")
+        X.courber_doigts(rig, cote, 4, -5, etalement=24, paire="_bas")
         # jambes qui pendent, pointes de pied vers le bas, légèrement décalées
         rot(rig, "cuisse." + cote, X.E(-22 if s > 0 else 4, 0, 4 * s))  # une jambe repliée, l'autre pend
         rot(rig, "tibia." + cote, X.E(38 if s > 0 else 6, 0, 0))

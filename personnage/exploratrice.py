@@ -1261,7 +1261,7 @@ def pose_reference(rig):
     bpy.data.objects["pole_coude.L"].location = (1.1, -0.35, 1.75)  # coude bien dehors, bras visible
     bpy.data.objects["pole_coude.R"].location = (-0.4, -0.2, 0.5)  # coude du bras du bâton : en arrière et vers le bas
     # main droite serre le bâton, dos de la main vers nous
-    orienter_main(rig, "R", (-0.72, -0.14, 1.37), (-1, -0.3, 0.05), (0.25, 1, 0))
+    orienter_main(rig, "R", (-0.74, -0.14, 1.37), (-1, -0.3, -0.12), (0.25, 1, 0))  # bâton penché vers l'extérieur
     courber_doigts(rig, "R", 62, 50)
     # bras bas : main gauche posée sur le rabat de la sacoche, main droite sur la hanche
     bpy.data.objects["pole_coude_bas.L"].location = (0.9, 0.5, 1.0)
