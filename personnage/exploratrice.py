@@ -31,6 +31,14 @@ COUL = dict(
     fond_haut=(0.2, 0.3, 0.22), fond_milieu=(0.55, 0.6, 0.45), fond_bas=(0.48, 0.35, 0.26),
 )
 
+# Cotes DA (BLD-03, BLD-11) exprimées en H puis converties : H = hauteur d'Ants hors coiffe et antennes,
+# mesurée sur le modèle (sommet du crâne, tête à l'échelle 1,12) = 2,42 unités
+H_MODELE = 2.42
+BOUCLE = (0.090 * H_MODELE, 0.062 * H_MODELE)  # boucle de bandoulière, bois
+SANGLE = 0.032 * H_MODELE
+GOUTTE = (0.038 * H_MODELE, 0.052 * H_MODELE)  # largeur, hauteur
+BATON = 0.82 * H_MODELE
+
 # Tête : centre, rayons (avant déformation)
 TC = Vector((0, -0.02, 2.0)); TR = Vector((0.385, 0.34, 0.33))
 
@@ -127,8 +135,7 @@ def materiaux():
     M["bois_clair"] = user_bords(bosseler(bruiter(materiau("bois_clair", (0.3, 0.14, 0.05), 0.6), 0.35, 6, 6), 0.3, 40),
                                  (0.55, 0.32, 0.14), 0.52, 0.8)
     M["bois_grave"] = materiau("bois_grave", (0.14, 0.06, 0.022), 0.7)
-    M["laiton"] = materiau("laiton", (0.6, 0.42, 0.18), 0.35)
-    M["laiton"].node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
+    M["goutte"] = bosseler(materiau("goutte", (0.888, 0.651, 0.381), 0.42, sss=0.05), 0.06, 140, 0.01)  # #F2D3A6
     M["paupiere"] = bosseler(bruiter(materiau("paupiere", tuple(c * 1.05 for c in COUL["peau"]), 0.42, sss=0.08), 0.1, 25), 0.06, 140, 0.01)
     # v8 : deuxième couche de micro-détails partout (pores, grain de cuir, fibres)
     for k, (e, f, cu) in dict(tete=(260, 0.18, False), peau=(260, 0.18, False), membre=(220, 0.2, False),
@@ -285,7 +292,8 @@ def mat_tete():
 
 # ================================================================ construction
 class Perso:
-    def __init__(self):
+    def __init__(self, costume=True):
+        self.costume = costume  # False : corps nu (base des autres personnages), sans vêtements ni accessoires
         self.M = materiaux()
         self.attaches = []  # (objet, os)
         self.os = {}  # nom -> (tete, queue, parent, connecte, roll_z)
@@ -311,7 +319,11 @@ class Perso:
         self.att(segment("cou", (0, 0.01, 1.6), (0, 0.0, 1.84), 0.085, 0.09, M["peau"]), "cou")
         # nez
 
-        self.yeux(); self.bouche(); self.antennes(); self.chapeau()
+        self.yeux(); self.bouche(); self.antennes()
+        if self.costume:  # chapeau et goutte frontale : signes propres à Ants
+            self.goutte(); self.chapeau()
+        else:  # même os que le chapeau, pour les coiffes des autres personnages
+            c = TC + Vector((0, 0.01, TR.z * 0.88)); self.os_("chapeau", c, c + Vector((0, 0, 0.2)), "tete")
 
     def yeux(self):
         M = self.M; re = 0.12 * TR.x / 0.34
@@ -636,16 +648,18 @@ class Perso:
         self.att(sphere("gastre", (0, 0.4, 0.98), (0.3, 0.4, 0.28), M["gastre"],
                         rot=(math.radians(28), 0, 0), deform=deform_gastre), "gastre")
         self.att(sphere("thorax", (0, 0.02, 1.45), (0.165, 0.13, 0.21), M["peau"]), "colonne")
+        self.os_("cape", (0.1, 0.12, 1.62), (0.45, 0.2, 1.05), "colonne")
+        if not self.costume:  # corps nu : mêmes os (cape, sacoche) pour que tous les personnages partagent le rig
+            c = Vector((0.26, -0.24, 1.05)); R = Euler((math.radians(4), 0, math.radians(-22))).to_matrix()
+            self.os_("sacoche", c + R @ Vector((0, 0, 0.22)), c - R @ Vector((0, 0, 0.22)), "bassin")
+            return
         tun = sphere("tunique", (0, 0.01, 1.45), (0.182, 0.148, 0.212), M["lin"],
                      deform=lambda n: 1 + 0.03 * math.sin(n.z * 14) * max(0, -n.y))
         self.att(tun, "colonne")
         # ceinture + boucle
         self.att(segment("ceinture", (0, 0.01, 1.235), (0, 0.01, 1.3), 0.152, 0.152, M["cuir"]), "bassin")
-        bpy.ops.mesh.primitive_cube_add(location=(0.03, -0.158, 1.267))
-        o = bpy.context.object; o.scale = (0.05, 0.006, 0.04); o.data.materials.append(M["laiton"])
-        bv = o.modifiers.new("b", "BEVEL"); bv.width = 0.005; bv.segments = 3
-        wf = o.modifiers.new("cadre", "WIREFRAME"); wf.thickness = 0.011; wf.use_even_offset = True
-        self.att(o, "bassin")
+        self.att(self.boucle_bois(Vector((0.03, -0.162, 1.267)), Vector((1, 0, 0)), Vector((0, -1, 0)), 0.1, 0.075),
+                 "bassin")
         # gland suspendu à la ceinture (côté droit, -X)
         self.att(tube("cordon", [(-0.1, -0.13, 1.25), (-0.11, -0.15, 1.18), (-0.11, -0.16, 1.13)],
                       [0.006] * 3, M["ficelle"]), "bassin")
@@ -684,7 +698,6 @@ class Perso:
         placer(fe, Vector((-0.032, -0.261, 1.568)), cadre(Vector((1, 0, 1)), Vector((0, -1, 0))))
         self.att(fe, "colonne")
         # cape : grande feuille derrière l'épaule gauche, plus une petite à droite
-        self.os_("cape", (0.1, 0.12, 1.62), (0.45, 0.2, 1.05), "colonne")
         fe = feuille("cape", M["feuille_claire"], 1.1, 0.42, courbure=0.32, dents=10, plie=0.15)
         placer(fe, Vector((0.1, 0.13, 1.64)), cadre(Vector((0.55, 0.08, -0.83)), Vector((0.25, -1, 0.1))))
         self.att(fe, "cape")
@@ -758,14 +771,14 @@ class Perso:
             q = W(avant(dx, -0.1) + Vector((0, 0.01, 0)))
             objs += tube("cordon", [q, q + Vector((0, -0.01, dz))], [0.005] * 2, M["ficelle"])
             objs += self.gland(q + Vector((0, -0.01, dz - 0.02)), 0.05, (0, math.radians(8 * k), 0), "sacoche", tige=False)
-        # points d'attache de la sangle : sur les flancs, avec rivets en laiton
+        # points d'attache de la sangle : sur les flancs, fixés par des chevilles de bois (aucun métal)
         self.flancs = []
         for sg in (-1, 1):
             nrm = R @ Vector((sg, 0, 0))
             hautp = W((sg * (rx + 0.012), 0.0, rz * 0.55)); basp = W((sg * (rx + 0.008), 0.0, rz * 0.12))
             self.flancs.append((hautp, basp, nrm))
             for z in (0.5, 0.2):
-                objs.append(sphere("rivet", W((sg * (rx + 0.026), 0.0, rz * z)), (0.011,) * 3, M["laiton"], seg=16, anneaux=8))
+                objs.append(sphere("cheville", W((sg * (rx + 0.026), 0.0, rz * z)), (0.013, 0.013, 0.013), M["bois_clair"], seg=16, anneaux=8))
         self.att(objs, "sacoche")
         # bandoulière : épaule droite -> anneau intérieur (devant), anneau extérieur -> dos
         (a_in, b_in, n_in), (a_out, b_out, n_out) = self.flancs
@@ -793,91 +806,171 @@ class Perso:
         ch2 = catmull([epaule, (-0.1, 0.12, 1.62), (-0.02, 0.17, 1.48), (0.04, 0.16, 1.34), (0.06, 0.15, 1.26)], 10)
         ch2 = [sur_buste(p) + hors_corps(p) * 0.012 if 1.3 < p.z < 1.68 else p for p in ch2]
         ch_av = ch; ch = list(reversed(ch2)) + ch[1:]  # une seule sangle continue : dos -> épaule -> poitrine -> sac
-        sangle = ruban("bandouliere", ch, 0.06, 0.012, hors, M["cuir_sangle"])
+        sangle = ruban("bandouliere", ch, SANGLE, 0.012, hors, M["cuir_sangle"])
         objs_s = [sangle]
         for sg in (-1, 1):  # coutures le long des deux bords
             pts = []
             for k in range(1, len(ch) - 1):
                 t = (ch[k + 1] - ch[k - 1]).normalized(); nrm = hors(ch[k]).normalized()
                 w = t.cross(nrm).normalized()
-                pts.append(ch[k] + w * sg * 0.022 + nrm * 0.007)
+                pts.append(ch[k] + w * sg * (SANGLE / 2 - 0.009) + nrm * 0.007)
             objs_s += tube("couture_sangle", pts, [0.0035] * len(pts), M["ficelle"], bouts=False)
-        # boucle en laiton sur la poitrine
+        # boucle en bois sur la poitrine (BLD-03) : cadre arrondi + traverse, la sangle passe dedans
         k = len(ch2) + len(ch_av) // 2; t = (ch[k + 1] - ch[k - 1]).normalized(); nrm = hors(ch[k]).normalized()
-        cadre_b = Matrix((t.cross(nrm).normalized(), t, nrm)).transposed()
-        bpy.ops.mesh.primitive_cube_add(location=ch[k] + nrm * 0.008)
-        b = bpy.context.object; b.scale = (0.036, 0.03, 0.006); b.rotation_mode = "QUATERNION"
-        b.rotation_quaternion = cadre_b.to_quaternion(); b.data.materials.append(M["laiton"])
-        bv = b.modifiers.new("b", "BEVEL"); bv.width = 0.004; bv.segments = 2
-        sol = b.modifiers.new("trou", "WIREFRAME"); sol.thickness = 0.008; sol.use_even_offset = True
-        objs_s.append(b)
+        objs_s += self.boucle_bois(ch[k] + nrm * 0.006, t, nrm, BOUCLE[0], BOUCLE[1])
         # dos : de l'épaule à l'anneau extérieur
         self.att(objs_s, "colonne")
 
+    def boucle_bois(self, c, t, nrm, L, W):
+        """Boucle sculptée dans le bois : cadre aux coins arrondis + traverse centrale (BLD-03).
+        c centre, t sens de la sangle, nrm normale sortante, L longueur (le long de t), W largeur."""
+        M = self.M
+        t = (t - nrm * t.dot(nrm)).normalized(); w = t.cross(nrm).normalized()
+        e = min(L, W) * 0.11  # rayon du bois du cadre
+        a, b, rc = L / 2 - e, W / 2 - e, min(L, W) * 0.2
+        pts = []
+        for q, (sx, sy) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):
+            cx, cy = sx * (a - rc), sy * (b - rc)
+            for j in range(7):
+                th = math.pi / 2 * q + math.pi / 2 * j / 6
+                pts.append(c + t * (cx + rc * math.cos(th)) + w * (cy + rc * math.sin(th)))
+        pts.append(pts[0])
+        objs = tube("boucle_cadre", pts, [e] * len(pts), M["bois_clair"], bouts=False)
+        objs += tube("boucle_barre", [c + w * (b + e * 0.3) + nrm * 0.004, c + nrm * 0.008, c - w * (b + e * 0.3) + nrm * 0.004],
+                     [e * 0.95] * 3, M["bois_clair"])
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True); bpy.context.view_layer.objects.active = o
+        bpy.ops.object.convert(target="MESH")  # courbes -> maillages, pour pouvoir aplatir la section
+        objs = list(bpy.context.selected_objects)
+        for o in objs:  # aplatir le cadre : pièce de bois plate, pas un anneau rond
+            mw = Matrix.Translation(c) @ Matrix([[(1.0 if i == j else 0.0) - 0.4 * nrm[i] * nrm[j] for j in range(3)] for i in range(3)]).to_4x4() @ Matrix.Translation(-c)
+            o.data.transform(o.matrix_world.inverted() @ mw @ o.matrix_world)
+        return objs
+
+    def goutte(self):
+        """Goutte frontale #F2D3A6 (BLD-03) : marque claire intégrée à la chitine, au centre du front, sans relief."""
+        M = self.M
+        lar, hau = GOUTTE[0] / 2 / 1.12, GOUTTE[1] / 2 / 1.12  # la tête est agrandie de 1,12 dans la pose
+        lat0 = 33.0  # au-dessus des yeux, sous le bord du chapeau
+        def contour(th):  # goutte pointe en haut
+            x = math.sin(th) * math.sin(th / 2) ** 0.9; z = math.cos(th)
+            return x, z
+        xs = [contour(2 * math.pi * i / 64)[0] for i in range(64)]; xm = max(abs(x) for x in xs)
+        verts, faces = [], []
+        nr, na = 8, 64
+        for r in range(nr + 1):
+            for i in range(na):
+                x, z = contour(2 * math.pi * i / na)
+                x, z = x / xm * lar * r / nr, (z * hau) * r / nr - hau * 0.12 * (1 - r / nr)
+                lon = math.degrees(x / (TR.x * 0.95)); lat = lat0 + math.degrees(z / (TR.z * 1.02))
+                p, nor = sur_tete(lon, lat)
+                verts.append(tuple(p + nor * 0.0015))
+        for r in range(nr):
+            for i in range(na):
+                a_, b_ = r * na + i, r * na + (i + 1) % na
+                faces.append((a_, b_, b_ + na, a_ + na))
+        o = objet_maillage("goutte", verts, faces, M["goutte"])
+        sd = o.modifiers.new("sub", "SUBSURF"); sd.levels = sd.render_levels = 1
+        self.att(o, "tete")
+
     # ------------------------------------------------------------ bras et mains
+    # Anatomie validée (décision reno 14/12, fiches DA BLD-06/07/11) : 4 bras, paire basse à 80 % de la paire haute,
+    # 3 doigts + 1 pouce par main. Paire haute = noms v8 (bras.L…), paire basse = suffixe « _bas » (bras_bas.L…).
+    PAIRES = (("", 1.0), ("_bas", 0.8))
+    N_DOIGTS = 3
+
     def bras(self):
         M = self.M
         for s, cote in ((1, "L"), (-1, "R")):
-            ep = Vector((0.2 * s, 0, 1.6)); co = Vector((0.4 * s, 0.06, 1.12))
-            po = Vector((0.46 * s, -0.01, 0.72)); bout = Vector((0.475 * s, -0.01, 0.6))
-            self.os_("epaule." + cote, (0.06 * s, 0, 1.58), ep, "colonne")
-            self.os_("bras." + cote, ep, co, "epaule." + cote, True)
-            self.os_("avantbras." + cote, co, po, "bras." + cote, True)
-            self.os_("main." + cote, po, bout, "avantbras." + cote, True, z=Vector((-s, 0, 0)))
-            self.att(sphere("epaule", ep, (0.058,) * 3, M["membre"], seg=32, anneaux=16), "epaule." + cote)
-            self.att(segment("bras", ep, co, 0.05, 0.042, M["membre"], renfle=0.06), "bras." + cote)
-            self.att(sphere("coude", co, (0.047,) * 3, M["membre"], seg=32, anneaux=16), "bras." + cote)
-            self.att(segment("avbras", co, po, 0.044, 0.036, M["membre"], renfle=0.06), "avantbras." + cote)
-            d = (po - co).normalized()
-            man = segment("manchette", po - d * 0.08, po + d * 0.005, 0.05, 0.056, M["manchette"])
-            self.att(man, "avantbras." + cote)
-            n = Vector((-s, 0, 0)); a = d.cross(n)
-            mid = po - d * 0.04
-            for sg in (1, -1):  # couture en X sur la manchette (côté extérieur)
-                o = mid - n * 0.054
-                self.att(tube("x", [o - d * 0.022 - a * 0.022 * sg, o + d * 0.022 + a * 0.022 * sg], [0.005] * 2,
-                              M["ficelle"]), "avantbras." + cote)
-            self.main(s, cote, po, (bout - po).normalized(), n)
+            for suf, e in self.PAIRES:
+                if suf == "":  # pivot haut (BLD-11 : ±0,085 H, +0,045 H du centre du thorax, ajusté au thorax réel)
+                    ep = Vector((0.2 * s, 0, 1.6))
+                    co = ep + Vector((0.559 * s, 0.041, -0.828)) * 0.523
+                    po = co + Vector((0.384 * s, -0.179, -0.906)) * 0.407
+                else:  # pivot bas (±0,075 H, −0,030 H) : coude vers l'arrière, derrière la sacoche
+                    ep = Vector((0.205 * s, 0.0, 1.38))
+                    co = ep + Vector((0.408 * s, 0.316, -0.842)) * 0.523 * e
+                    po = co + Vector((0.286 * s, -0.064, -0.956)) * 0.407 * e
+                d = (po - co).normalized(); bout = po + d * 0.12 * e
+                nm = lambda x: f"{x}{suf}.{cote}"
+                self.os_(nm("epaule"), (0.06 * s, 0, ep.z - 0.02), ep, "colonne")
+                self.os_(nm("bras"), ep, co, nm("epaule"), True)
+                self.os_(nm("avantbras"), co, po, nm("bras"), True)
+                self.os_(nm("main"), po, bout, nm("avantbras"), True, z=Vector((-s, 0, 0)))
+                self.att(sphere("epaule", ep, (0.058 * e,) * 3, M["membre"], seg=32, anneaux=16), nm("epaule"))
+                self.att(segment("bras", ep, co, 0.05 * e, 0.042 * e, M["membre"], renfle=0.06), nm("bras"))
+                self.att(sphere("coude", co, (0.047 * e,) * 3, M["membre"], seg=32, anneaux=16), nm("bras"))
+                self.att(segment("avbras", co, po, 0.044 * e, 0.036 * e, M["membre"], renfle=0.06), nm("avantbras"))
+                if self.costume:
+                    self.emmanchure(ep, s, e)
+                    man = segment("manchette", po - d * 0.08 * e, po + d * 0.005, 0.05 * e, 0.056 * e, M["manchette"])
+                    self.att(man, nm("avantbras"))
+                    n = Vector((-s, 0, 0)); a = d.cross(n).normalized()
+                    mid = po - d * 0.04 * e
+                    for sg in (1, -1):  # couture en X sur la manchette (côté extérieur)
+                        o = mid - n * 0.054 * e
+                        self.att(tube("x", [o - (d + a * sg) * 0.022 * e, o + (d + a * sg) * 0.022 * e], [0.005 * e] * 2,
+                                      M["ficelle"]), nm("avantbras"))
+                self.main(s, cote, po, d, Vector((-s, 0, 0)), k=1.45 * e, suf=suf)
 
-    def main(self, s, cote, poignet, d, n, k=1.45):
-        """Main gantée : paume bombée, 4 doigts effilés à 3 phalanges, pouce opposable, 1 os par phalange."""
+    def emmanchure(self, ep, s, e):
+        """Emmanchure de la tunique : bourrelet de lin renforcé de fibre autour de l'épaule (une par bras)."""
         M = self.M
+        ax = Vector((s, 0, -0.25 if e < 1 else 0.15)).normalized()  # axe de sortie du bras
+        u = ax.cross(Vector((0, 1, 0))).normalized(); v = ax.cross(u)
+        c = ep - ax * 0.035 * e; r = 0.062 * e
+        pts = [c + (u * math.cos(t) + v * math.sin(t)) * r for t in (2 * math.pi * k / 24 for k in range(25))]
+        self.att(tube("emmanchure", pts, [0.016 * e] * 25, M["lin"], bouts=False), "colonne")
+        pts = [c + ax * 0.012 * e + (u * math.cos(t) + v * math.sin(t)) * (r + 0.012 * e)
+               for t in (2 * math.pi * k / 24 for k in range(25))]
+        self.att(tube("emmanchure_fil", pts, [0.0045 * e] * 25, M["ficelle"], bouts=False), "colonne")
+
+    def main(self, s, cote, poignet, d, n, k=1.45, suf=""):
+        """Main : paume bombée, 3 doigts à 3 phalanges (45/32/23 %), pouce opposable à 2 phalanges.
+        Gantée (cuir cousu) avec le costume, chitine nue sinon. 1 os par phalange."""
+        M = self.M
+        mat = M["gant"] if self.costume else M["membre"]
+        nm = lambda x: f"{x}{suf}.{cote}"
         n = (n - d * n.dot(d)).normalized(); a = d.cross(n)
         R = Matrix((a, n, d)).transposed()
         def boite(v):  # paume : coussin arrondi, un peu creusé côté paume, plus large vers les doigts
             q = (abs(v.x) ** 3 + abs(v.y) ** 3 + abs(v.z) ** 3) ** (-1 / 3)
             return q * (1 + 0.08 * max(0, v.z)) * (1 - 0.12 * max(0, v.y) ** 2)
-        self.att(sphere("paume", poignet + d * 0.052 * k, (0.05 * k, 0.025 * k, 0.056 * k), M["gant"], rot=R,
-                        deform=boite, seg=48, anneaux=24), "main." + cote)
+        self.att(sphere("paume", poignet + d * 0.052 * k, (0.048 * k, 0.025 * k, 0.056 * k), mat, rot=R,
+                        deform=boite, seg=48, anneaux=24), nm("main"))
         avant = Vector((0, -1, 0)); avant = (avant - d * avant.dot(d)).normalized()
-        for i, o in enumerate((-0.045, -0.015, 0.015, 0.042)):
-            base = poignet + (d * (0.098 - 0.006 * abs(i - 1.5)) + avant * o) * k
-            ech = (1.0, 1.06, 1.0, 0.86)[i]
-            ls = [L * ech * k for L in (0.032, 0.027, 0.023)]
-            r0 = 0.0155 * k * (1.0 if i < 3 else 0.9)
-            rs = [r0, r0 * 0.93, r0 * 0.86, r0 * 0.78]
-            q = base; parent = "main." + cote
+        # doigt0 = index (côté pouce), doigt1 = majeur (le plus long), doigt2 = annulaire
+        for i, (o, ech) in enumerate(((0.031, 0.92), (0.0, 1.0), (-0.031, 0.82))):
+            base = poignet + (d * (0.097 - 0.005 * abs(i - 1)) + avant * o) * k
+            L = 0.086 * ech * k
+            ls = [L * 0.45, L * 0.32, L * 0.23]
+            r0 = 0.0172 * k * (1.0 if i < 2 else 0.93)
+            rs = [r0, r0 * 0.93, r0 * 0.86, r0 * 0.8]
+            q = base; parent = nm("main")
             for j in range(3):
-                nom = f"doigt{i}_{j + 1}.{cote}"
+                nom = f"doigt{i}_{j + 1}{suf}.{cote}"
                 q1 = q + d * ls[j]
                 self.os_(nom, q, q1, parent, j > 0, z=n)
-                self.att(sphere("articulation", q, (rs[j] * 1.04,) * 3, M["gant"], seg=24, anneaux=12), nom)
-                self.att(segment("phalange", q, q1, rs[j], rs[j + 1], M["gant"], renfle=0.05), nom)
+                self.att(sphere("articulation", q, (rs[j] * 1.04,) * 3, mat, seg=24, anneaux=12), nom)
+                self.att(segment("phalange", q, q1, rs[j], rs[j + 1], mat, renfle=0.05), nom)
                 if j == 2:  # bout du doigt arrondi, légèrement aplati
-                    self.att(sphere("bout_doigt", q1, (rs[3] * 1.02,) * 3, M["gant"], seg=24, anneaux=12), nom)
+                    self.att(sphere("bout_doigt", q1, (rs[3] * 1.02,) * 3, mat, seg=24, anneaux=12), nom)
                 q = q1; parent = nom
-        # coutures du dos de la main (le long des doigts) : lisent le gant comme un vrai cuir cousu
-        for o in (-0.03, 0.0, 0.03):
-            p0 = poignet + (d * 0.03 + avant * o) * k - n * 0.026 * k
-            p1 = poignet + (d * 0.085 + avant * o * 1.1) * k - n * 0.024 * k
-            self.att(tube("couture_gant", [p0, p0.lerp(p1, 0.5) - n * 0.003, p1], [0.0016] * 3, M["gant_couture"]), "main." + cote)
+        if self.costume:  # coutures du dos de la main (le long des doigts) : lisent le gant comme un vrai cuir cousu
+            for o in (-0.031, 0.0, 0.031):
+                p0 = poignet + (d * 0.03 + avant * o) * k - n * 0.026 * k
+                p1 = poignet + (d * 0.085 + avant * o * 1.1) * k - n * 0.024 * k
+                self.att(tube("couture_gant", [p0, p0.lerp(p1, 0.5) - n * 0.003, p1], [0.0016 * k / 1.45] * 3,
+                              M["gant_couture"]), nm("main"))
         tb = poignet + (d * 0.035 + avant * 0.05 + n * 0.014) * k
         td = (d * 0.6 + avant * 0.55 + n * 0.3).normalized()
-        self.os_(f"pouce_1.{cote}", tb, tb + td * 0.04 * k, "main." + cote, False, z=n)
-        self.os_(f"pouce_2.{cote}", tb + td * 0.04 * k, tb + td * 0.075 * k, f"pouce_1.{cote}", True, z=n)
-        self.att(segment("pouce1", tb, tb + td * 0.04 * k, 0.021 * k, 0.018 * k, M["gant"], renfle=0.1), f"pouce_1.{cote}")
-        self.att(sphere("art_pouce", tb + td * 0.04 * k, (0.018 * k,) * 3, M["gant"], seg=24, anneaux=12), f"pouce_2.{cote}")
-        self.att(segment("pouce2", tb + td * 0.04 * k, tb + td * 0.075 * k, 0.018 * k, 0.014 * k, M["gant"], renfle=0.08), f"pouce_2.{cote}")
+        t1, t2 = tb + td * 0.041 * k, tb + td * 0.075 * k
+        self.os_(nm("pouce_1"), tb, t1, nm("main"), False, z=n)
+        self.os_(nm("pouce_2"), t1, t2, nm("pouce_1"), True, z=n)
+        self.att(segment("pouce1", tb, t1, 0.021 * k, 0.018 * k, mat, renfle=0.1), nm("pouce_1"))
+        self.att(sphere("art_pouce", t1, (0.018 * k,) * 3, mat, seg=24, anneaux=12), nm("pouce_2"))
+        self.att(segment("pouce2", t1, t2, 0.018 * k, 0.014 * k, mat, renfle=0.08), nm("pouce_2"))
 
     # ------------------------------------------------------------ jambes et bottes
     def jambes(self):
@@ -890,7 +983,24 @@ class Perso:
             self.att(segment("cuisse", h, g, 0.085, 0.056, M["membre"], renfle=0.12), "cuisse." + cote)
             self.att(sphere("genou", g, (0.062,) * 3, M["membre"], seg=32, anneaux=16), "cuisse." + cote)
             self.att(segment("tibia", g, ch, 0.06, 0.045, M["membre"], renfle=0.1), "tibia." + cote)
-            self.botte(s, cote, Vector((0.31 * s, 0, 0)))
+            if self.costume:
+                self.botte(s, cote, Vector((0.31 * s, 0, 0)))  # bottines : seule Ants en porte (décision reno 15/12)
+            else:
+                self.pied_nu(s, cote, Vector((0.31 * s, 0, 0)))
+
+    def pied_nu(self, s, cote, b):
+        """Pied nu en chitine (tous les personnages sauf Ants) : cheville, trois tarsomères, deux griffes."""
+        M = self.M; P = "pied." + cote
+        self.att(segment("cheville", b + Vector((-0.01 * s, 0, 0.38)), b + Vector((0, -0.02, 0.1)), 0.045, 0.042,
+                         M["membre"], renfle=0.05), P)
+        for i, (y, rx, ry, rz) in enumerate(((-0.07, 0.085, 0.12, 0.07), (-0.2, 0.07, 0.085, 0.055),
+                                             (-0.29, 0.058, 0.06, 0.045))):
+            self.att(sphere("semelle_pied" if i == 0 else "tarse", b + Vector((0, y, rz)), (rx, ry, rz), M["membre"],
+                            seg=32, anneaux=16), P)
+        for sg in (1, -1):
+            q = b + Vector((0.025 * sg, -0.33, 0.04))
+            self.att(tube("griffe", [q, q + Vector((0.012 * sg, -0.04, -0.005)), q + Vector((0.016 * sg, -0.06, -0.03))],
+                          [0.013, 0.009, 0.003], M["membre"]), P)
 
     def botte(self, s, cote, b):
         M = self.M; P = "pied." + cote
@@ -1005,18 +1115,18 @@ class Perso:
         for o, mw in mws:
             o.matrix_world = mw
         # cibles IK des mains (rotation = rotation de repos de la main)
-        for cote in ("L", "R"):
-            b = arm.bones["main." + cote]
-            e = lier(bpy.data.objects.new("cible_main." + cote, None))
+        for cote, suf in [(c, s_) for s_, _ in Perso.PAIRES for c in ("L", "R")]:
+            b = arm.bones[f"main{suf}.{cote}"]
+            e = lier(bpy.data.objects.new(f"cible_main{suf}.{cote}", None))
             e.empty_display_type = "SPHERE"; e.empty_display_size = 0.06
             e.matrix_world = Matrix.Translation(b.head_local) @ b.matrix_local.to_3x3().to_4x4()
-            pb = ob.pose.bones["avantbras." + cote]
+            pb = ob.pose.bones[f"avantbras{suf}.{cote}"]
             ik = pb.constraints.new("IK"); ik.target = e; ik.chain_count = 2
-            pole = lier(bpy.data.objects.new("pole_coude." + cote, None))  # contrôleur du coude
+            pole = lier(bpy.data.objects.new(f"pole_coude{suf}.{cote}", None))  # contrôleur du coude
             pole.empty_display_type = "CUBE"; pole.empty_display_size = 0.04
             pole.location = b.head_local + Vector((0.5 * (1 if cote == "L" else -1), 0.6, 0.3))
             ik.pole_target = pole; ik.pole_angle = math.radians(90)
-            cr = ob.pose.bones["main." + cote].constraints.new("COPY_ROTATION"); cr.target = e
+            cr = ob.pose.bones[f"main{suf}.{cote}"].constraints.new("COPY_ROTATION"); cr.target = e
         for pb in ob.pose.bones:
             pb.rotation_mode = "QUATERNION"
         coll = bpy.data.collections.new("Exploratrice")
@@ -1040,20 +1150,20 @@ def E(x=0, y=0, z=0):
     return Euler((math.radians(x), math.radians(y), math.radians(z)), "XYZ").to_matrix()
 
 
-def courber_doigts(rig, cote, doigts, pouce, etalement=0.0):
-    """Ferme les doigts (degrés par phalange, la 2e et la 3e un peu plus) et le pouce."""
-    for i in range(4):
+def courber_doigts(rig, cote, doigts, pouce, etalement=0.0, paire=""):
+    """Ferme les 3 doigts (degrés par phalange, la 2e un peu plus) et le pouce. paire = "" (haut) ou "_bas"."""
+    for i in range(Perso.N_DOIGTS):
         for k, f in ((1, 1.0), (2, 1.1), (3, 0.9)):
-            pb = rig.pose.bones[f"doigt{i}_{k}.{cote}"]
-            ecart = math.radians(etalement * (i - 1.5)) if k == 1 else 0.0
+            pb = rig.pose.bones[f"doigt{i}_{k}{paire}.{cote}"]
+            ecart = math.radians(etalement * (i - 1) * 1.5) if k == 1 else 0.0
             pb.rotation_quaternion = Euler((math.radians(doigts * f), 0, ecart)).to_quaternion()
     for k in (1, 2):
-        rig.pose.bones[f"pouce_{k}.{cote}"].rotation_quaternion = Euler((math.radians(pouce), 0, 0)).to_quaternion()
+        rig.pose.bones[f"pouce_{k}{paire}.{cote}"].rotation_quaternion = Euler((math.radians(pouce), 0, 0)).to_quaternion()
 
 
-def orienter_main(rig, cote, poignet, d1, n1):
-    """Place la cible IK : poignet en 'poignet', doigts vers d1, paume vers n1."""
-    e = bpy.data.objects["cible_main." + cote]
+def orienter_main(rig, cote, poignet, d1, n1, paire=""):
+    """Place la cible IK : poignet en 'poignet', doigts vers d1, paume vers n1. paire = "" (haut) ou "_bas"."""
+    e = bpy.data.objects[f"cible_main{paire}.{cote}"]
     d1 = Vector(d1).normalized(); n1 = Vector(n1); n1 = (n1 - d1 * n1.dot(d1)).normalized()
     # repère d'os Blender : Y = le long de l'os, Z = paume (align_roll)
     x1 = d1.cross(n1)
@@ -1153,20 +1263,38 @@ def pose_reference(rig):
     # main droite serre le bâton, dos de la main vers nous
     orienter_main(rig, "R", (-0.72, -0.14, 1.37), (-1, -0.3, 0.05), (0.25, 1, 0))
     courber_doigts(rig, "R", 62, 50)
+    # bras bas : main gauche posée sur le rabat de la sacoche, main droite sur la hanche
+    bpy.data.objects["pole_coude_bas.L"].location = (0.9, 0.5, 1.0)
+    bpy.data.objects["pole_coude_bas.R"].location = (-0.9, 0.5, 1.0)
+    orienter_main(rig, "L", (0.36, -0.3, 1.2), (0.1, -0.55, -0.83), (-0.2, -0.75, 0.6), paire="_bas")
+    courber_doigts(rig, "L", 25, 15, paire="_bas")
+    orienter_main(rig, "R", (-0.36, -0.12, 1.15), (0.55, -0.6, -0.55), (0.75, 0.2, 0.55), paire="_bas")
+    courber_doigts(rig, "R", 35, 20, paire="_bas")
     expression(rig, "joie")
 
 
-def baton(p, rig):
-    """Bâton noueux avec liane et cosse de lotus, tenu par la main droite."""
+def pose_neutre(rig):
+    """Pose de planche (face, dos, profil, 3/4) : quatre bras écartés, paumes vers l'avant, comme la planche DA V3."""
+    for cote, s in (("L", 1), ("R", -1)):
+        for suf, (x, z, pz) in (("", (0.78, 1.32, 1.9)), ("_bas", (0.62, 0.98, 1.0))):
+            bpy.data.objects[f"pole_coude{suf}.{cote}"].location = (x * s, 0.8, pz)
+            orienter_main(rig, cote, (x * s, -0.06, z), (0.75 * s, -0.05, -0.65), (0, -1, 0), paire=suf)
+            courber_doigts(rig, cote, 10, 8, etalement=10, paire=suf)
+        poser_a_plat(rig, "pied." + cote, -8 * s)
+    expression(rig, "sourire")
+
+
+PRISE_BATON = 0.62  # hauteur relative de la prise de main sur le bâton (pas de nœud à cet endroit)
+BATON_DOS = ((0.8, 0.35, 0.53), (-0.2, 0.45, 2.15))  # bas, haut du bâton au dos (SCE-15) : passe à gauche du gastre (dégagement calculé ≥ 0,09)
+
+
+def baton_geometrie(p):
+    """Bâton noueux (0,82 H) avec liane et cosse de lotus, construit debout : bas en (0,0,0), axe +Z."""
     M = p.M
-    bpy.context.view_layer.update()
-    pb = rig.pose.bones["main.R"]
-    Mw = rig.matrix_world @ pb.matrix
-    d = Mw.to_3x3().col[1].normalized(); n = Mw.to_3x3().col[2].normalized()
-    centre = Mw.translation + d * 0.145 + n * 0.064
-    bas = Vector((centre.x + 0.09, centre.y, 0.0)); haut = Vector((centre.x - 0.05, centre.y, 1.95))
+    bas = Vector((0.0, 0.0, 0.0)); haut = Vector((0.0, 0.0, BATON))
+    centre = Vector((0.0, 0.0, PRISE_BATON * BATON))
     pts, rs = [], []
-    th_main = centre.z / 1.95
+    th_main = PRISE_BATON
     import random; rnd = random.Random(7)
     for k in range(14):
         t = k / 13
@@ -1239,27 +1367,104 @@ def baton(p, rig):
         placer(fe, haut + Vector((0, 0, -0.03)), cadre(Vector((math.cos(math.radians(ang)), math.sin(math.radians(ang)) * 0.3 - 0.2, 0.9)),
                                                          Vector((0, -1, 0))))
         objs.append(fe)
-    coll = bpy.data.collections["Exploratrice"]
+    return objs
+
+
+def _frame(a, b, avant=Vector((0, -1, 0))):
+    """Matrice monde d'un bâton allant de a (bas) à b (haut)."""
+    z = (Vector(b) - Vector(a)).normalized(); x = avant.cross(z).normalized(); y = z.cross(x)
+    return Matrix.Translation(Vector(a)) @ Matrix((x, y, z)).transposed().to_4x4()
+
+
+def baton(p, rig, en_main="R"):
+    """Ajoute le bâton au rig. Os « baton » (porte la géométrie) guidé par deux contraintes COPY_TRANSFORMS :
+    « au_dos » -> os baton_dos (fils de colonne, sangle végétale) et « en_main » -> os baton_main.L/R (fils de la main haute).
+    Passer de l'un à l'autre : influence de « en_main » (0 = au dos, 1 = en main), animable.
+    Les attaches du dos disparaissent au rendu quand le bâton est en main (pilote sur l'influence)."""
+    M = p.M
+    B = _frame(*BATON_DOS)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    eb = rig.data.edit_bones
+    def os_mat(nom, mat, parent):
+        b = eb.new(nom); b.head = mat.translation; b.tail = mat.translation + mat.to_3x3().col[2] * BATON
+        b.align_roll(mat.to_3x3().col[1]); b.parent = eb[parent]; return b
+    os_mat("baton", B, "racine")
+    os_mat("baton_dos", B, "colonne")
+    for cote in ("L", "R"):  # prise : axe du bâton = -X de la main, paume (Z) contre le bâton
+        h = eb["main." + cote].matrix.copy()
+        sgn = 1 if cote == "R" else -1
+        Xh, Yh, Zh = h.to_3x3().col[0], h.to_3x3().col[1], h.to_3x3().col[2]
+        zs = -Xh * sgn; centre = h.translation + Yh * 0.145 + Zh * 0.064
+        bas = centre - zs * PRISE_BATON * BATON
+        ys = -Zh; xs = ys.cross(zs)
+        os_mat("baton_main." + cote, Matrix.Translation(bas) @ Matrix((xs, ys, zs)).transposed().to_4x4(), "main." + cote)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    pb = rig.pose.bones["baton"]; pb.rotation_mode = "QUATERNION"
+    c1 = pb.constraints.new("COPY_TRANSFORMS"); c1.name = "au_dos"; c1.target = rig; c1.subtarget = "baton_dos"
+    c2 = pb.constraints.new("COPY_TRANSFORMS"); c2.name = "en_main"; c2.target = rig; c2.subtarget = "baton_main." + (en_main or "R")
+    c2.influence = 0.0  # la géométrie est attachée au repos (dos) ; la prise en main est réglée à la fin
+    # géométrie, posée au repos de l'os (dos)
+    objs = baton_geometrie(p)
     bpy.context.view_layer.update()
-    mws = [(o, o.matrix_world.copy()) for o in objs]
     for o in objs:
-        for c in o.users_collection:
-            c.objects.unlink(o)
-        coll.objects.link(o)
-        o.parent = rig; o.parent_type = "BONE"; o.parent_bone = "main.R"
+        o.matrix_world = B @ o.matrix_world
+    # attaches au dos : deux anneaux de fibre (haut et guide bas) reliés à la bandoulière
+    att = []
+    for t, r in ((0.74, 0.062), (0.56, 0.066)):  # attache haute + guide bas, sur le dos du thorax
+        q = Vector(BATON_DOS[0]).lerp(Vector(BATON_DOS[1]), t)
+        z = B.to_3x3().col[2]; x = B.to_3x3().col[0]; y = B.to_3x3().col[1]
+        pts = [q + (x * math.cos(a) + y * math.sin(a)) * r for a in (2 * math.pi * k / 20 for k in range(21))]
+        att += tube("attache_baton", pts, [0.011] * 21, M["liane"], bouts=False)
+        cible = Vector((q.x * 0.35, 0.17, q.z))  # point sur le dos (bandoulière / tunique)
+        att += tube("attache_baton", [q - y * r, q.lerp(cible, 0.5) + Vector((0, 0, -0.02)), cible], [0.01] * 3, M["liane"])
+    coll = rig.users_collection[0]
     bpy.context.view_layer.update()
-    for o, mw in mws:
-        o.matrix_world = mw
+    for liste, os_nom in ((objs, "baton"), (att, "colonne")):
+        mws = [(o, o.matrix_world.copy()) for o in liste]
+        for o in liste:
+            for c in o.users_collection:
+                c.objects.unlink(o)
+            coll.objects.link(o)
+            o.parent = rig; o.parent_type = "BONE"; o.parent_bone = os_nom
+        bpy.context.view_layer.update()
+        for o, mw in mws:
+            o.matrix_world = mw
+    for o in att:  # cachées quand le bâton est en main
+        for prop in ("hide_render", "hide_viewport"):
+            fc = o.driver_add(prop); dr = fc.driver; dr.type = "SCRIPTED"
+            v = dr.variables.new(); v.name = "m"; v.type = "SINGLE_PROP"
+            v.targets[0].id = rig; v.targets[0].data_path = 'pose.bones["baton"].constraints["en_main"].influence'
+            dr.expression = "m > 0.5"
+    if en_main:
+        baton_en_main(rig, en_main)
+    bpy.context.view_layer.update()
+    return objs
 
 
-def construire():
-    p = Perso()
+def baton_au_dos(rig):
+    rig.pose.bones["baton"].constraints["en_main"].influence = 0.0
+
+
+def baton_en_main(rig, cote="R"):
+    c = rig.pose.bones["baton"].constraints["en_main"]
+    c.subtarget = "baton_main." + cote; c.influence = 1.0
+
+
+def construire(costume=True, pose="reference"):
+    """costume=False : corps nu (4 bras, 3 doigts + pouce, pieds nus), base des autres personnages.
+    pose : "reference" (pose de l'image de reno, bâton en main droite), "neutre" (planche 4 vues), None (repos)."""
+    p = Perso(costume)
     p.corps(); p.tete(); p.bras(); p.jambes()
     rig = p.squelette()
     rig.pose.bones["tete"].scale = (1.12, 1.12, 1.12)  # proportions de la photo : grosse tête
-    pose_reference(rig)
+    if pose == "reference":
+        pose_reference(rig)
+    elif pose == "neutre":
+        pose_neutre(rig)
     poser_au_sol(rig)
-    baton(p, rig)
+    if costume:
+        baton(p, rig, en_main="R" if pose == "reference" else None)
     return p, rig
 
 
@@ -1332,7 +1537,8 @@ def principal():
             opt[a[i].lstrip("-")] = a[i + 1]; i += 2
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
-    p, rig = construire()
+    p, rig = construire(costume=opt.get("costume", "1") != "0",
+                        pose=None if opt.get("pose") == "repos" else opt.get("pose", "reference"))
     if "expr" in opt:
         expression(rig, opt["expr"])
     if "blend" in opt:
