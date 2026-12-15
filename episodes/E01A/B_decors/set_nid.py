@@ -50,7 +50,7 @@ def construire(sc):
     c_cam = collection("SET_Nid_cameras", racine)
     rnd = random.Random(13)
 
-    m_f = mat_mangue("nid_feuille", vert=(0.04, 0.10, 0.018), clair=(0.11, 0.21, 0.035), paires=22, mouille=1.0)
+    m_f = mat_mangue("nid_feuille", vert=(0.05, 0.12, 0.022), clair=(0.13, 0.24, 0.04), paires=22, mouille=0.45)
     m_fd = mat_mangue("nid_feuille_envers", envers=True, paires=22, translu=0.55)
     m_fi = mat_mangue("loge_feuille", vert=(0.05, 0.12, 0.02), clair=(0.14, 0.24, 0.04), paires=20, translu=0.5,
                       envers=True)
@@ -73,12 +73,15 @@ def construire(sc):
             for j in range(nt):
                 th = 2 * math.pi * j / nt
                 p, n = ellipsoide(X, th, -0.12 + 0.05 * noise.noise(Vector((X * 0.2, th * 3, 1))))
-                verts.append(tuple(p)); keep.append(not coupe or p.y >= COUPE_Y)
+                ok = True
+                if coupe and p.y < COUPE_Y + 0.02:
+                    p.y = COUPE_Y + 0.02; ok = False
+                verts.append(tuple(p)); keep.append(ok)
         for i in range(nx):
             for j in range(nt):
                 a, c = i * nt + j, i * nt + (j + 1) % nt
                 q = (a, c, c + nt, a + nt)
-                if all(keep[k] for k in q):
+                if any(keep[k] for k in q):
                     faces.append(q)
         o = objet_maillage(nom, verts, faces, m_soie)
         so = o.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.08; so.offset = -1
@@ -98,7 +101,10 @@ def construire(sc):
                 tt = t ** 0.8
                 p = p0.lerp(p1, tt)
                 p.x = X0 + (SORTIE.x - X0) * math.sin(t * math.pi / 2) + 0.15 * math.sin(t * math.pi)
-                verts.append(tuple(p)); keep.append(not coupe or p.y >= COUPE_Y)
+                ok = True
+                if coupe and p.y < COUPE_Y + 0.02:
+                    p.y = COUPE_Y + 0.02; ok = False
+                verts.append(tuple(p)); keep.append(ok)
         # lèvre : bourrelet de soie qui rentre dans le tunnel
         for i in range(1, 5):
             for j in range(m):
@@ -107,13 +113,16 @@ def construire(sc):
                 r = RS + 0.12 * math.sin(a)
                 verts.append((SORTIE.x + 0.12 * (1 - math.cos(a)) * 0.5 - 0.12 * i / 4, r * math.cos(th),
                               r * math.sin(th)))
-                keep.append(not coupe or verts[-1][1] >= COUPE_Y)
+                ok = True
+                if coupe and verts[-1][1] < COUPE_Y + 0.02:
+                    verts[-1] = (verts[-1][0], COUPE_Y + 0.02, verts[-1][2]); ok = False
+                keep.append(ok)
         rows = n + 1 + 4
         for i in range(rows - 1):
             for j in range(m):
                 a, c = i * m + j, i * m + (j + 1) % m
                 q = (a, c, c + m, a + m)
-                if all(keep[k] for k in q):
+                if any(keep[k] for k in q):
                     faces.append(q)
         o = objet_maillage(nom, verts, faces, m_soie)
         so = o.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.1; so.offset = -1
@@ -136,12 +145,11 @@ def construire(sc):
                     q, n = ellipsoide(X, th, couche + p.z)
                     return q
 
-                def garder(p):
-                    return (not coupe) or p.y >= COUPE_Y
+                garder = None
 
                 L_ = span * 0.5 * (B + CZ)
                 f = feuille_mangue(f"{prefixe}_{r_}{i}", L_ * rnd.uniform(0.85, 1.0), Wl, m_f, deform=deform,
-                                   garder=garder, ns=90, nv=20, bombe=0.03, tombe=0.12, relief=0.06, ep=0.07,
+                                   garder=garder, plancher=(COUPE_Y + 0.02) if coupe else None, ns=90, nv=20, bombe=0.03, tombe=0.12, relief=0.06, ep=0.07,
                                    graine=200 + 10 * r_ + i, mat_dessous=m_fd, onde=0.45)
                 obs.append(f)
                 bords.append((Xc, Wl, tc, couche, r_, i))
@@ -209,7 +217,7 @@ def construire(sc):
     # version coupée (P003, P004) : mêmes graines, donc mêmes feuilles, taillées au plan Y = −1,6
     rnd.seed(13)
     so_c = sous_couche("COUPE_SOIE", True); ranger(so_c, c_coupe)
-    ranger(col_sortie("COUPE_COL_SORTIE", True), c_coupe)
+    cs = col_sortie("COUPE_COL_SORTIE", True); cs.data.materials[0] = m_soie_in; ranger(cs, c_coupe)
     feuilles_c, _ = feuilles_nid("COUPE_FEUILLE", True)
     for f in feuilles_c:
         ranger(f, c_coupe)
@@ -279,7 +287,7 @@ def construire(sc):
             c = f.calc_center_median()
             if ouvre_devant and c.y < y0 + 0.25 * hy:
                 morts.append(f)
-            elif c.x > x1 - 0.5 and math.hypot(c.y, c.z) < RS * 0.98:
+            elif c.x > x1 - 0.5 and math.hypot(c.y, c.z) < RS * 1.05:
                 morts.append(f)
         bmesh.ops.delete(bmx, geom=morts, context="FACES")
         bmesh.ops.recalc_face_normals(bmx, faces=bmx.faces)
@@ -291,27 +299,28 @@ def construire(sc):
         o = bpy.data.objects.new(nom, me_); me_.materials.append(mat)
         return o
 
-    boite = boite_soie("LOGE_SOIE", -LX - 0.7, LX + 0.7, COUPE_Y - 0.6, LY + 0.5, -LZ - 0.55, LZ + 0.75, m_soie_in)
+    boite = boite_soie("LOGE_SOIE", -LX - 0.7, LX + 0.3, COUPE_Y - 0.6, LY + 0.5, -LZ - 0.55, LZ + 0.75, m_soie_in)
     c_loge.objects.link(boite)
     so = boite.modifiers.new("ep", "SOLIDIFY"); so.thickness = 0.06; so.offset = 1
 
     # sol : une feuille presque plate (dessus de la feuille à Z = −1,5 sous les pieds des princesses)
     sol = feuille_mangue("LOGE_SOL", 9.0, 5.6, m_fi, ns=80, nv=24, bombe=-0.012, tombe=-0.25, relief=0.03,
-                         ep=0.07, graine=301, onde=0.05, garder=lambda p: p[1] >= COUPE_Y + 0.05,
-                         deform=lambda p, s, v: (p.y - 4.5, -p.x + 0.1, p.z - LZ + 0.067 - 0.03))
+                         ep=0.07, graine=301, onde=0.05, plancher=COUPE_Y + 0.02,
+                         deform=lambda p, s, v: (p.y - 4.5, -p.x + 0.1, p.z - LZ + 0.067 - 0.03
+                                                 + 0.2 * max(0.0, -p.x + 0.1 - 1.0) ** 2))
     ranger(sol, c_loge)
     # fond : deux feuilles qui se recouvrent, cousues (face envers vers la loge, lumière qui traverse)
     for k, (zc, larg, tilt) in enumerate(((0.75, 2.6, 0.04), (-0.65, 2.4, -0.05))):
         def dfond(p, s, v, zc=zc, tilt=tilt):
             x = p.y - 4.6
-            return (x, LY + 0.05 - 0.10 * p.z - 0.06 * k + 0.12 * (x / 4.6) ** 2, zc + p.x + tilt * x)
+            return (x, LY + 0.05 - 0.10 * p.z - 0.06 * k - 0.18 * max(0.0, abs(x) - 1.8) ** 2, zc + p.x + tilt * x)
         fo = feuille_mangue(f"LOGE_FOND_{k}", 9.2, larg * 2, m_fi, ns=80, nv=20, bombe=0.04, tombe=0.1, relief=0.03,
                             ep=0.06, graine=310 + k, deform=dfond, onde=0.04)
         ranger(fo, c_loge)
     # plafond : feuille en voûte vue par-dessous
     pla = feuille_mangue("LOGE_PLAFOND", 9.4, 5.4, m_fi, ns=80, nv=22, bombe=0.05, tombe=0.1, relief=0.03, ep=0.06,
-                         graine=320, garder=lambda p: p[1] >= COUPE_Y + 0.05,
-                         deform=lambda p, s, v: (p.y - 4.7, p.x + 0.05, LZ + 0.05 + 0.25 * (1 - (p.x / 2.7) ** 2)
+                         graine=320, plancher=COUPE_Y + 0.02,
+                         deform=lambda p, s, v: (p.y - 4.7, p.x + 0.05, LZ + 0.05 + 0.4 * (1 - (p.x / 2.7) ** 2)
                                                  - p.z * 0.5))
     ranger(pla, c_loge)
     # fils de soie sur les jonctions de la loge (fond/plafond/sol)
@@ -365,17 +374,18 @@ def construire(sc):
     for k, (zc, ang) in enumerate(((0.4, 8), (-0.7, -6))):
         def dgauche(p, s, v, zc=zc, ang=ang):
             y = p.y - 2.0
-            return (-LX - 0.05 + 0.08 * (y / 2) ** 2 - 0.05 * p.z, y, zc + p.x + math.radians(ang) * y)
+            return (-LX - 0.05 + 0.15 * max(0.0, y - 0.8) ** 2 - 0.05 * p.z,
+                    y, zc + p.x + math.radians(ang) * y)
         fg = feuille_mangue(f"LOGE_GAUCHE_{k}", 4.4, 2.6, m_fi, ns=40, nv=14, bombe=0.04, tombe=0.1, ep=0.05,
-                            graine=340 + k, deform=dgauche, garder=lambda p: p[1] >= COUPE_Y + 0.05)
+                            graine=340 + k, deform=dgauche, plancher=COUPE_Y + 0.02)
         ranger(fg, c_loge)
     # mur droit : deux feuilles au-dessus et au-dessous du couloir, et un bourrelet de soie autour de l'entrée
     for k, zc in enumerate((RS + 0.42, -RS - 0.38)):
         def ddroit(p, s, v, zc=zc):
             y = p.y - 2.0
-            return (LX + 0.08 - 0.08 * (y / 2) ** 2 + 0.05 * p.z, -y, zc + p.x)
+            return (LX + 0.08 - 0.15 * max(0.0, -y - 0.8) ** 2 + 0.05 * p.z, -y, zc + p.x)
         fd = feuille_mangue(f"LOGE_DROITE_{k}", 4.4, 1.25, m_fi, ns=40, nv=12, bombe=0.04, tombe=0.1, ep=0.05,
-                            graine=350 + k, deform=ddroit, garder=lambda p: p[1] >= COUPE_Y + 0.05)
+                            graine=350 + k, deform=ddroit, plancher=COUPE_Y + 0.02)
         ranger(fd, c_loge)
     bmb = bmesh.new()
     bmesh.ops.create_circle(bmb, cap_ends=False, segments=48, radius=RS + 0.06)
@@ -387,7 +397,7 @@ def construire(sc):
         a = 2 * math.pi * k / 48
         r = RS + 0.08 + 0.03 * noise.noise(Vector((math.cos(a) * 3, math.sin(a) * 3, 0.5)))
         pt.co = (LX + 0.12, r * math.cos(a), r * math.sin(a), 1)
-    bour = bpy.data.objects.new("LOGE_BOURRELET", cu); cu.materials.append(m_soie); c_loge.objects.link(bour)
+    bour = bpy.data.objects.new("LOGE_BOURRELET", cu); cu.materials.append(mat_soie("soie_bourrelet", coul=hexa("#76705A"))); c_loge.objects.link(bour)
     # rabat : petite feuille souple à l'entrée du couloir (le garçon s'y cogne en P004) ; pivot = charnière haute
     piv = vide("RABAT_PIVOT", (LX + 0.25, 0.0, RS - 0.02), c_loge)
     rab = feuille_mangue("LOGE_RABAT", 1.7, 1.25, m_fi, ns=30, nv=10, bombe=0.06, tombe=0.2, ep=0.03, graine=330,
@@ -436,7 +446,8 @@ def construire(sc):
     zone_nid = lambda p: p.x > -14 or abs(p.y) > 6
     poser_gouttes("GOUTTE_PISTE", feuilles_ext, 260, m_eau, c_gouttes, diam=tuple(C17["droplet_diameter_H"]),
                   graine=17)
-    poser_gouttes("GOUTTE_NID", feuilles, 320, m_eau, c_gouttes, diam=tuple(C17["droplet_diameter_H"]), graine=18,
+    c_gn = collection("SET_Nid_gouttes", c_nid)  # cachées avec l'extérieur en vue de coupe
+    poser_gouttes("GOUTTE_NID", feuilles, 320, m_eau, c_gn, diam=tuple(C17["droplet_diameter_H"]), graine=18,
                   zone=lambda p: p.x > -22)
     branche_obj = bpy.data.objects["PISTE_BRANCHE"]
     branche_obj.data.attributes.new("nervure", "FLOAT", "POINT")
@@ -456,15 +467,15 @@ def construire(sc):
     # ------------------------------------------------------------ lumière : crépuscule après la pluie
     lune_dir = (0.35, 0.55, 0.75)
     monde_degrade("ciel_crepuscule", hexa(C17.get("ciel_haut", "#102842")), hexa("#B57D80"), hexa("#174844"),
-                  force=1.3, astre=(lune_dir, (0.95, 0.92, 0.85), 18.0, 1200), etoiles=1.2)
+                  force=1.8, astre=(lune_dir, (0.95, 0.92, 0.85), 18.0, 1200), etoiles=1.2)
     lum = {}
-    lum["lune"] = soleil("LUNE", lune_dir, 0.9, (0.75, 0.82, 1.0), angle=0.8, coll=c_lum)
+    lum["lune"] = soleil("LUNE", lune_dir, 1.1, (0.75, 0.82, 1.0), angle=0.8, coll=c_lum)
     lum["horizon"] = soleil("LUEUR_HORIZON", (1.0, 0.25, 0.08), 0.6, hexa("#E0A090"), angle=12, coll=c_lum)
     lum["reflets"] = lampe("REFLETS_GOUTTES", "AREA", (12, -10, 8), 80, hexa("#D4ECFF"), taille=6,
                            cible=(9, 0.5, -1), coll=c_lum)
     lum["loge_face"] = lampe("LOGE_FACE", "AREA", (0.3, -6.0, 1.8), 160, (0.8, 0.9, 0.82), taille=5,
                              cible=(0, 0.5, -0.3), coll=c_lum)
-    lum["loge_sortie"] = lampe("LOGE_SORTIE", "POINT", (SORTIE.x + 0.6, 0, 0.1), 25, hexa("#E8A090"), taille=0.4,
+    lum["loge_sortie"] = lampe("LOGE_SORTIE", "POINT", (SORTIE.x + 0.9, 0, 0.1), 8, hexa("#E8A090"), taille=0.4,
                                coll=c_lum)
     lum["loge_fond"] = lampe("LOGE_LUEUR", "AREA", (0.0, LY - 0.45, 0.2), 35, (0.55, 0.85, 0.6), taille=3.5,
                              cible=(0, -3, 0), coll=c_lum)

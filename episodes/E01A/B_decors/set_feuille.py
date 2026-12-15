@@ -149,4 +149,6 @@ def construire(sc, eclairage="jour"):
     cams["P002"] = camera("CAM_P002", 24, (12.0, 30.0, -12.0), (0.0, 0.0, -0.5), fstop=5.6, coll=c_cam)
     # Contrôle : profil de la feuille (pente −8°, vide de 1,40 H)
     cams["PROFIL"] = camera("CAM_PROFIL", 50, (0.0, 14.0, -0.7), (0.0, 0.0, -0.7), fstop=0, coll=c_cam)
+    # Contrôle matières : dessous du limbe et écorce de la branche basse en gros plan
+    cams["DESSOUS"] = camera("CAM_DESSOUS", 35, (1.2, -1.0, -1.3), (0.0, -3.5, 0.15), fstop=16, coll=c_cam)
     return racine, cams, lum

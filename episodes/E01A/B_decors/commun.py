@@ -152,9 +152,21 @@ def mat_mangue(nom, vert=(0.030, 0.085, 0.012), clair=(0.10, 0.20, 0.025), nervu
     lat = N.math("MULTIPLY", lat, N.smooth(u, 0.02, 0.06))
     # veine marginale (les nervures se rejoignent près du bord)
     marg = N.math("SUBTRACT", 1.0, N.smooth(N.math("ABSOLUTE", N.math("SUBTRACT", u, 0.9)), 0.004, 0.018))
-    vo = N.n("ShaderNodeTexVoronoi", in_Scale=160.0, feature="DISTANCE_TO_EDGE"); N.l(uvn.outputs[0], vo.inputs["Vector"])
-    areole = N.math("SUBTRACT", 1.0, N.smooth(vo.outputs["Distance"], 0.0, 0.04))
-    ner = N.math("MAXIMUM", centrale, N.math("MULTIPLY", lat, 0.75))
+    # réseau tertiaire : coordonnées objet (échelle réelle, pas d'étirement UV), déformées par un bruit
+    # pour casser toute régularité ; mailles fines (~0,15 H), traits doux et peu contrastés
+    tco = N.n("ShaderNodeTexCoord")
+    dis = N.n("ShaderNodeTexNoise", in_Scale=1.2, in_Detail=4.0)
+    N.l(tco.outputs["Object"], dis.inputs["Vector"])
+    vd = N.n("ShaderNodeMix"); vd.data_type = "VECTOR"; vd.inputs[0].default_value = 0.35
+    N.l(tco.outputs["Object"], vd.inputs[4]); N.l(dis.outputs["Color"], vd.inputs[5])
+    vo = N.n("ShaderNodeTexVoronoi", in_Scale=6.5, feature="DISTANCE_TO_EDGE"); vo.inputs["Randomness"].default_value = 1.0
+    N.l(vd.outputs[1], vo.inputs["Vector"])
+    vo2 = N.n("ShaderNodeTexVoronoi", in_Scale=17.0, feature="DISTANCE_TO_EDGE"); vo2.inputs["Randomness"].default_value = 1.0
+    N.l(vd.outputs[1], vo2.inputs["Vector"])
+    areole = N.math("MAXIMUM", N.math("SUBTRACT", 1.0, N.smooth(vo.outputs["Distance"], 0.0, 0.025)),
+                    N.math("MULTIPLY", N.math("SUBTRACT", 1.0, N.smooth(vo2.outputs["Distance"], 0.0, 0.02)), 0.5))
+    areole = N.math("MULTIPLY", areole, N.smooth(dis.outputs["Fac"], 0.3, 0.6))
+    ner = N.math("MAXIMUM", centrale, N.math("MULTIPLY", lat, 0.9))
     ner = N.math("MAXIMUM", ner, N.math("MULTIPLY", marg, 0.35))
     bruit = N.n("ShaderNodeTexNoise", in_Scale=4.0, in_Detail=8.0); N.l(uvn.outputs[0], bruit.inputs["Vector"])
     tache = N.n("ShaderNodeTexNoise", in_Scale=22.0, in_Detail=5.0); N.l(uvn.outputs[0], tache.inputs["Vector"])
@@ -165,13 +177,13 @@ def mat_mangue(nom, vert=(0.030, 0.085, 0.012), clair=(0.10, 0.20, 0.025), nervu
     if envers:
         fond = N.mix(0.45, fond, (0.16, 0.22, 0.10))
         nervure = (0.42, 0.48, 0.2)
-    col = N.mix(N.math("MULTIPLY", areole, 0.12), fond, nervure)
+    col = N.mix(N.math("MULTIPLY", areole, 0.05), fond, nervure)
     col = N.mix(N.math("MULTIPLY", ner, 0.9), col, nervure)
     N.l(col, b.inputs["Base Color"])
     gonfle = N.math("MULTIPLY", N.math("SUBTRACT", 0.5, tri), 2.0)
     grain = N.n("ShaderNodeTexNoise", in_Scale=900.0, in_Detail=3.0); N.l(uvn.outputs[0], grain.inputs["Vector"])
     h = N.math("ADD", N.math("MULTIPLY", ner, 0.9), N.math("MULTIPLY", gonfle, 0.25))
-    h = N.math("ADD", h, N.math("ADD", N.math("MULTIPLY", areole, 0.10), N.math("MULTIPLY", grain.outputs["Fac"], 0.06)))
+    h = N.math("ADD", h, N.math("ADD", N.math("MULTIPLY", areole, 0.04), N.math("MULTIPLY", grain.outputs["Fac"], 0.05)))
     bp = N.n("ShaderNodeBump", in_Strength=0.9 if envers else 0.5, in_Distance=0.08 if envers else 0.06)
     N.l(h, bp.inputs["Height"]); N.l(bp.outputs["Normal"], b.inputs["Normal"])
     rug = 0.38 - 0.12 * mouille
@@ -197,18 +209,20 @@ def mat_ecorce(nom="ecorce", fonce=(0.035, 0.024, 0.016), clair=(0.16, 0.115, 0.
     tc = N.n("ShaderNodeTexCoord")
     mp = N.n("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1, 1, 1)
     N.l(tc.outputs["UV"], mp.inputs[0])
-    mp2 = N.n("ShaderNodeMapping"); mp2.inputs["Scale"].default_value = (3.0, 0.4, 1)
+    mp2 = N.n("ShaderNodeMapping"); mp2.inputs["Scale"].default_value = (14.0, 0.9, 1)
     N.l(tc.outputs["UV"], mp2.inputs[0])
-    fis = N.n("ShaderNodeTexVoronoi", feature="DISTANCE_TO_EDGE", in_Scale=6.0); N.l(mp2.outputs[0], fis.inputs["Vector"])
+    # fibres : bruit très étiré le long de la branche (pas de cellules), + fines stries
+    fis = N.n("ShaderNodeTexNoise", in_Scale=3.0, in_Detail=12.0, in_Roughness=0.65); N.l(mp2.outputs[0], fis.inputs["Vector"])
     no = N.n("ShaderNodeTexNoise", in_Scale=9.0, in_Detail=10.0); N.l(mp.outputs[0], no.inputs["Vector"])
-    lent = N.n("ShaderNodeTexVoronoi", in_Scale=40.0); N.l(mp.outputs[0], lent.inputs["Vector"])
+    lent = N.n("ShaderNodeTexVoronoi", in_Scale=12.0); lent.inputs["Randomness"].default_value = 1.0; N.l(mp.outputs[0], lent.inputs["Vector"])
     li = N.n("ShaderNodeTexNoise", in_Scale=5.0, in_Detail=6.0); N.l(mp.outputs[0], li.inputs["Vector"])
     col = N.mix(no.outputs["Fac"], fonce, clair)
-    col = N.mix(N.math("MULTIPLY", N.math("SUBTRACT", 1.0, N.smooth(fis.outputs["Distance"], 0.0, 0.03)), fissures), col, tuple(c * 0.5 for c in fonce))
-    col = N.mix(N.math("SUBTRACT", 1.0, N.smooth(lent.outputs["Distance"], 0.03, 0.06)), col, (0.30, 0.25, 0.17))
+    stri = N.smooth(fis.outputs["Fac"], 0.35, 0.5)
+    col = N.mix(N.math("MULTIPLY", N.math("SUBTRACT", 1.0, stri), fissures), col, tuple(c * 0.55 for c in fonce))
+    col = N.mix(N.math("MULTIPLY", N.math("SUBTRACT", 1.0, N.smooth(lent.outputs["Distance"], 0.02, 0.045)), 0.6), col, (0.30, 0.25, 0.17))
     col = N.mix(N.math("MULTIPLY", N.smooth(li.outputs["Fac"], 0.62, 0.70), lichen), col, (0.25, 0.30, 0.20))
     N.l(col, b.inputs["Base Color"])
-    h = N.math("ADD", N.math("MULTIPLY", N.smooth(fis.outputs["Distance"], 0.0, 0.06), fissures), N.math("MULTIPLY", no.outputs["Fac"], 0.4))
+    h = N.math("ADD", N.math("MULTIPLY", fis.outputs["Fac"], 0.8 * fissures + 0.2), N.math("MULTIPLY", no.outputs["Fac"], 0.3))
     bp = N.n("ShaderNodeBump", in_Strength=0.7, in_Distance=0.05)
     N.l(h, bp.inputs["Height"]); N.l(bp.outputs["Normal"], b.inputs["Normal"])
     b.inputs["Roughness"].default_value = 0.85 - 0.4 * mouille
@@ -292,7 +306,7 @@ def demi_largeur_mangue(s, W):
 
 
 def feuille_mangue(nom, L, W, mat, deform=None, largeur=None, ns=120, nv=24, bombe=0.06, tombe=0.10,
-                   relief=0.04, onde=0.0, ep=0.06, graine=1, garder=None, mat_dessous=None):
+                   relief=0.04, onde=0.0, ep=0.06, graine=1, garder=None, mat_dessous=None, plancher=None):
     """Feuille de manguier en grille (s le long, v en travers). Repère local : base en (0,0,0), pointe en (0,L,0),
     dessus vers +Z. largeur(s) remplace le profil. deform((x,y,z), s, v) -> point final (pour plaquer sur un nid).
     garder(p) -> bool pour tailler la feuille (coupe). Attribut de point « nervure » (0..1) et UV prêts pour mat_mangue.
@@ -316,15 +330,19 @@ def feuille_mangue(nom, L, W, mat, deform=None, largeur=None, ns=120, nv=24, bom
             p = Vector((x, s * L, z))
             if deform:
                 p = Vector(deform(p, s, v))
+            ok = True if garder is None else garder(p)
+            if plancher is not None and p.y < plancher:
+                p.y = plancher  # coupe nette : la rangée coupée est plaquée derrière la tranche
+                ok = False
             verts.append(tuple(p)); uv.append(((v + 1) / 2, s))
             ner.append(math.exp(-(x / 0.12) ** 2))
-            keep.append(True if garder is None else garder(p))
+            keep.append(ok)
     faces = []
     for i in range(ns):
         for j in range(nv):
             a = i * (nv + 1) + j
             q = (a, a + 1, a + nv + 2, a + nv + 1)
-            if all(keep[k] for k in q):
+            if (all(keep[k] for k in q) if plancher is None else any(keep[k] for k in q)):
                 faces.append(q)
     o = objet_maillage(nom, verts, faces, mat, lisse=True, uv=uv)
     at = o.data.attributes.new("nervure", "FLOAT", "POINT")
