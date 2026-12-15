@@ -78,7 +78,7 @@ def main_g(f, poignet, d, n, doigts=8, pouce=10, etal=0.0):
     e.rotation_quaternion = e.matrix_world.to_quaternion()
     e.keyframe_insert("location", frame=f); e.keyframe_insert("rotation_quaternion", frame=f)
     X.courber_doigts(rig, "L", doigts, pouce, etal)
-    for i in range(4):
+    for i in range(X.Perso.N_DOIGTS):
         for k in (1, 2, 3):
             kpb(f"doigt{i}_{k}.L", f)
     kpb("pouce_1.L", f); kpb("pouce_2.L", f)
