@@ -1,0 +1,177 @@
+{
+  "version": 3,
+  "unit": "H",
+  "status": "Référence DA. BLD11 inchangé. BLD12 et BLD13 remplacent les enveloppes V2. BLD17 raccord SCE-16 et SCE-17.",
+  "BLD11": {
+    "axes": "Origine centre thorax. X gauche anatomique, Y avant, Z haut. Repère centré de la fiche BLD-06/07. En face SVG, X positif à droite de l’image.",
+    "thorax_height": 0.18,
+    "pivots": {
+      "upper_L": [
+        0.085,
+        0,
+        0.045
+      ],
+      "upper_R": [
+        -0.085,
+        0,
+        0.045
+      ],
+      "lower_L": [
+        0.075,
+        0,
+        -0.03
+      ],
+      "lower_R": [
+        -0.075,
+        0,
+        -0.03
+      ]
+    },
+    "armhole_diameter": 0.042,
+    "lower_upper_length_ratio": 0.8,
+    "strap_width": 0.032,
+    "staff_length": 0.82,
+    "note": "Variante habillée DA V2, entraxe 0,075 H. Ne pas remplacer un rig existant sans contrôle. Pour comparer à la fiche 02 h, voir reference_02h uniquement.",
+    "reference_02h": {
+      "upper_L": [
+        0.105,
+        0,
+        0.065
+      ],
+      "upper_R": [
+        -0.105,
+        0,
+        0.065
+      ],
+      "lower_L": [
+        0.09,
+        0,
+        -0.035
+      ],
+      "lower_R": [
+        -0.09,
+        0,
+        -0.035
+      ]
+    },
+    "svg_face": {
+      "x_origin": 860,
+      "y_origin": 482,
+      "units_per_H": 2000
+    }
+  },
+  "BLD12": {
+    "axes": "Origine au milieu du bord proche, X suivant la projection de la nervure, Y vers Ants, Z haut. Conserver la position monde du point anchor V2.",
+    "inclination_deg": -8,
+    "blade_length": 40,
+    "max_width": 15,
+    "carrier_diameter": 0.9,
+    "tip": [
+      19.805361,
+      -7.5,
+      -2.783462
+    ],
+    "edge": "u dans [-20,20] H. X=u*cos(8°), Z=-u*sin(8°), Y=-7.5 ± 7.5*(1-(u/20)^2). Ajuster localement le bord aux deux contacts imposés.",
+    "grips": [
+      [
+        -0.168346,
+        0.02713,
+        0.02366
+      ],
+      [
+        0.168345,
+        -0.029537,
+        -0.023659
+      ]
+    ],
+    "anchor": [
+      0,
+      0,
+      0
+    ],
+    "lower_branch_center": [
+      0.0,
+      0.0,
+      -1.62
+    ],
+    "lower_branch_diameter": 0.44,
+    "base": [
+      -19.805361,
+      -7.5,
+      2.783462
+    ],
+    "world_anchor_in_V2": [
+      7.922145,
+      1.333333,
+      -1.113385
+    ]
+  },
+  "BLD13": {
+    "axes": "Centre de la loge, X vers la sortie, Z haut. Coordonnées locales V2 conservées. Enveloppe externe centrée en shell_center.",
+    "shell_XYZ": [
+      40,
+      25,
+      15
+    ],
+    "leaves": 12,
+    "chamber_XZ": [
+      5,
+      3
+    ],
+    "opening_diameter": 1.6,
+    "exit": [
+      4,
+      0,
+      0
+    ],
+    "princess_feet_XZ": [
+      [
+        -1.72222,
+        -1.5
+      ],
+      [
+        -0.37778,
+        -1.5
+      ],
+      [
+        0.96667,
+        -1.5
+      ]
+    ],
+    "male_path_XZ": [
+      [
+        -1.94444,
+        0.53333
+      ],
+      [
+        2.16667,
+        0.53333
+      ],
+      [
+        3.1,
+        -0.02222
+      ]
+    ],
+    "shell_center": [
+      -16,
+      0,
+      0
+    ],
+    "leaf_rows": [
+      6,
+      6
+    ]
+  },
+  "H_mm": 5,
+  "BLD17": {
+    "rain": false,
+    "wet_leaves": true,
+    "droplet_diameter_H": [
+      0.08,
+      0.25
+    ],
+    "highlight": "#D4ECFF",
+    "departure": "E01B après les deux répliques",
+    "continuity": "Conserver positions des gouttes P005, P006 et ouverture E01B"
+  }
+}
