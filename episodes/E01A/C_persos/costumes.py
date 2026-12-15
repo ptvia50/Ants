@@ -572,7 +572,7 @@ def cape_seche(rig, f):
     corps = [o for o in rig.children if o.type == "MESH" and o.parent_bone in ("colonne", "bassin", "gastre")
              and not o.get("costume")]
     nu, nv = 16, 26
-    z_haut = c.z + r.z * 0.9; z_bas = 0.3 * (c.z + r.z)  # jusqu aux genoux
+    z_haut = c.z + r.z * 0.9; z_bas = 0.4 * (c.z + r.z)  # jusqu aux genoux
     verts, faces, uvs = [], [], []
     for j in range(nv + 1):
         v = j / nv

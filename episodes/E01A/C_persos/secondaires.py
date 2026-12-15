@@ -68,7 +68,7 @@ class CorpsNu(X.Perso):
 
 def construire_nu():
     try:
-        p, rig = X.construire(costume=False)
+        p, rig = X.construire(costume=False, pose=None)
         return p, rig, "modele4bras"
     except TypeError:
         pass
