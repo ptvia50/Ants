@@ -39,10 +39,6 @@ def construire():
     g, d = (p1, p2) if p1.x > p2.x else (p2, p1)  # gauche anatomique = +X
     ecart = poses.placer_p001(rig, g, d)
     print("écart résiduel des prises (H) :", round(ecart, 4))
-    # le chapeau touche le dessous du limbe : on écarte Ants de 0,06 H du bord et on la descend de 0,05 H
-    # (les doigts restent par-dessus le bord ; à reprendre dans la pose par le chantier A)
-    rig.location += Vector((0, 0.06, -0.05))
-    bpy.context.view_layer.update()
     return sc, rig
 
 
@@ -94,6 +90,20 @@ def animer(sc, rig):
             b.keyframe_insert("rotation_euler", frame=f)
 
 
+def craquement(sc, rig, cam, debut=4 * FPS + 6):
+    """« La feuille craque » (script v5, ~4,3 s) : Ants chute de 0,03 H d'un coup, rebond, caméra secouée."""
+    p0 = rig.location.copy()
+    for f, dz in ((debut - 1, 0), (debut + 2, -0.035), (debut + 5, -0.022), (debut + 9, -0.03)):
+        rig.location = p0 + Vector((0, 0, dz))
+        rig.keyframe_insert("location", frame=f)
+    rig.location = p0
+    c0 = cam.location.copy()
+    for i, f in enumerate(range(debut, debut + 10, 2)):
+        a = 0.025 * (1 - i / 5)
+        cam.location = c0 + Vector((a * (1 if i % 2 else -1), 0, a * 0.6))
+        cam.keyframe_insert("location", frame=f)
+
+
 def camera(sc, rig):
     """Sous la feuille, de trois quarts face : on voit le visage d'Ants levé vers sa prise,
     le dessous de la feuille au-dessus et la branche basse hors de portée en bas."""
@@ -118,6 +128,8 @@ def camera(sc, rig):
         c.keyframe_insert("location", frame=f)
         c.keyframe_insert("rotation_euler", frame=f)
     sc.camera = c
+    sc.frame_set(4 * FPS + 6)
+    craquement(sc, rig, c)
     # lumière de face (le décor est en contre-jour) : clé chaude douce depuis la caméra, contre bleuté
     for nom, pos, coul, w, taille in (("CLE_visage", (1.6, -2.2, -1.0), (1.0, 0.86, 0.7), 120, 1.2),
                                       ("REMPLISSAGE", (-1.8, -1.5, -1.6), (0.75, 0.85, 1.0), 35, 2.0)):
